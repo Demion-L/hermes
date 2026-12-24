@@ -1,70 +1,35 @@
 # HERMES
 
-**Modular Multi-Tenant Business Orchestration Platform**
+**Модульная мультитенантная платформа исполнения бизнес-задач** (Latysh Development).
+Прежнее название проекта и первого предметного домена — **SupportOps Agent**.
 
-*One orchestrator. Multiple capabilities. Infinite business configurations.*
+Модель выбирает инструменты, а код решает, что ей разрешено:
+**orchestrator owns execution · capabilities own domain behavior · policies own permissions.**
 
-> Latysh Development · Epoch II: Genesis · 27 ноября 2026
-> Историческое название первой эпохи и первого предметного домена — **SupportOps Agent**.
-
----
-
-## Что такое HERMES
-
-HERMES — проект модульной мультитенантной платформы, которая должна исполнять индивидуальные наборы бизнес-возможностей (инструменты, интеграции, политики, знания, workflow, специализированные ИИ-агенты, задачи для человека) для разных организаций, не позволяя ни одному модулю получить полномочия только из-за решения LLM.
-
-HERMES **не создан с нуля**. Он наследует весь инженерный фундамент SupportOps Agent: код, историю Git, security contracts, тесты, persistence, документацию и незавершённые направления. Название и предназначение утверждены владельцем; **конкретная архитектура ещё не утверждена** и исследуется (см. `docs/hermes/`).
-
-## Статус (честно)
+## Состояние на 2026-12-24
 
 | Что | Состояние |
 |---|---|
-| Имя и предназначение | Утверждено владельцем 2026-11-27 |
-| Предметный домен | Единственный реализованный — **SupportOps** (клиентская поддержка, заказы, возвраты) |
-| Агентное ядро | Рабочее, жёстко защищённое, но однодоменное и однотенантное (в ядре нет понятия tenant) |
-| Сервисный слой | API-скелет, аутентификация по API-ключам, tenant из credential, PostgreSQL, репозиторий тикетов |
-| Оркестрация модулей | **Не реализована.** Это гипотеза, а не возможность |
-| Готовность к production | Не заявляется |
+| Ядро | доменно-нейтральное, две capability: SupportOps и синтетическая Property Maintenance |
+| Мультитенантность | композиция и изоляция на уровне приложения (без RLS), HX-1-MT подтверждён в объявленных границах |
+| Сервис | FastAPI + PostgreSQL, API-ключи, polling-worker; **только Demo Mode** (детерминированная модель) |
+| Чего нет | готовой сборки HTTP-сервера с `/v1`, выдачи API-ключей, live-модели в сервисе, recovery, durable бизнес-состояния |
+| Готовность к production | **не заявляется** |
+| Следующее направление | Phase E2-04 (AI Dispatcher) — **не начата**, только по решению владельца |
 
-Гипотеза «SupportOps — фундамент оркестратора» **подтверждена частично**; границы подтверждённого и неподтверждённого — в `docs/hermes/FINAL-REPORT.md`.
+Границы каждой гарантии — в [guarantees-and-limitations](docs/architecture/guarantees-and-limitations.md).
 
-## Навигация по документам эпохи II
+## С чего читать
 
-| Документ | Содержание |
-|---|---|
-| [`docs/hermes/FINAL-REPORT.md`](docs/hermes/FINAL-REPORT.md) | Итоговый отчёт (27 разделов), начинать отсюда |
-| [`docs/hermes/00-owner-decision-2026-11-27.md`](docs/hermes/00-owner-decision-2026-11-27.md) | Запись решения владельца |
-| [`docs/hermes/01-identity-and-genesis.md`](docs/hermes/01-identity-and-genesis.md) | Идентичность, миссия, видение, переход SupportOps → HERMES |
-| [`docs/hermes/02-architecture-inventory.md`](docs/hermes/02-architecture-inventory.md) | Подтверждённая карта архитектуры + матрица переиспользования (A–E) |
-| [`docs/hermes/03-modular-orchestration-research.md`](docs/hermes/03-modular-orchestration-research.md) | Capability-модули, мультитенантная композиция, оркестрация, каналы, outcome-метрики |
-| [`docs/hermes/04-alternatives-and-commercial-validation.md`](docs/hermes/04-alternatives-and-commercial-validation.md) | Альтернативы, кандидаты A–D, минимальный эксперимент, демо AI Dispatcher |
-| [`docs/hermes/05-stc-and-ecosystem.md`](docs/hermes/05-stc-and-ecosystem.md) | Совместимость с STC, границы экосистемы Latysh Development |
-| [`docs/hermes/06-technical-identity-migration-plan.md`](docs/hermes/06-technical-identity-migration-plan.md) | План безопасного технического переименования |
-| [`docs/hermes/07-engineering-continuity.md`](docs/hermes/07-engineering-continuity.md) | Влияние на текущие направления разработки |
-| [`docs/hermes/08-independent-architecture-review.md`](docs/hermes/08-independent-architecture-review.md) | Независимое ревью (способное опровергнуть гипотезу) |
-| [`docs/hermes/09-epoch-ii-roadmap.md`](docs/hermes/09-epoch-ii-roadmap.md) | Epoch II Roadmap: фазы E2-Phase 00–10 |
-| [`docs/hermes/10-post-genesis-state.md`](docs/hermes/10-post-genesis-state.md) | Актуальное состояние после Genesis: worktree, security contract, архив эксперимента |
-| [`docs/architecture/codebase-layout.md`](docs/architecture/codebase-layout.md) | Структура пакетов `supportops_agent`, слои зависимостей, соответствие старых и новых путей (E2-Phase 01) |
+1. [Обзор архитектуры](docs/architecture/overview.md)
+2. [Roadmap и статусы фаз](.monolith/context/maps/roadmap-index.md)
+3. [Решения (ADR)](docs/adr/README.md)
+4. [Запуск и тесты](docs/operations/running-and-tests.md)
+5. [Индекс всей документации](docs/README.md), включая историю
 
-Документы Epoch I (`docs/design/`, `docs/security/`, `.monolith/context/`) сохранены без изменений и остаются историческим источником истины для эпохи SupportOps.
+## Экосистема
 
-## Технические идентификаторы (E2-Phase 01)
-
-| Идентификатор | Состояние |
-|---|---|
-| Python-пакет HTTP-сервиса | `supportops_service` → **`hermes_service`** (старый путь импорта не сохранён) |
-| Дистрибутив (`pyproject.toml`, `uv.lock`) | `supportops-agent` → **`hermes`** |
-| Переменные окружения | **`HERMES_*`**; `SUPPORTOPS_*` принимаются как устаревший fallback, при расхождении значений — отказ (fail-closed) |
-| Заголовок OpenAPI, `application_name` PostgreSQL, имена логгеров сервиса | `HERMES Service API`, `hermes-service`, `hermes_service.*` |
-| Python-пакет `supportops_agent` | **сохранён** — предметный домен SupportOps |
-| Таблицы/миграции БД, формат API-ключей, HTTP-контракты, Story/Mission/ADR, GitHub-репозиторий и `origin` | **сохранены** |
-
-Полная карта «до/после» и обоснование — `docs/hermes/11-technical-identity-migration.md`.
-
-## Экосистема Latysh Development
-
-HERMES — один из самостоятельных проектов: MONOLITH (процесс разработки, не runtime-зависимость), SPHYNX, STC, KAIROS, AGORA, FEMIDA, SYMPOSIUM. Никакой общий runtime и никакие межпроектные зависимости не вводятся без отдельного решения владельца.
-
----
-
-Before start to work run this: source .venv/bin/activate
+HERMES owns business execution. AGORA governs the ecosystem. Intelligent units remain operationally autonomous
+([ADR-013](docs/adr/ADR-013-hermes-agora-responsibility-boundary.md)). Интеграции с AGORA и другими проектами
+Latysh Development (SPHYNX, STC, KAIROS, FEMIDA, SYMPOSIUM) в репозитории нет. MONOLITH — инструмент разработки,
+не runtime-зависимость ([ADR-012](docs/adr/ADR-012-monolith-is-not-a-runtime-dependency.md)).

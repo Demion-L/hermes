@@ -5,7 +5,7 @@ topology_role: root
 authority: authoritative
 ---
 
-# supportops-agent — AI Assistant Guide
+# HERMES (supportops-agent) — AI Assistant Guide
 
 This is the primary entry point for AI assistants working in this project.
 
@@ -23,7 +23,9 @@ Read this file first on every session start.
 Python project (`>=3.11`, setuptools, dependencies locked with `uv.lock`; tests run with `pytest`).
 npm is used only to install the MONOLITH CLI (`@latysh-development/monolith`, devDependency).
 
-<!-- Add project description here -->
+HERMES (ранее SupportOps Agent): модульная мультитенантная платформа исполнения бизнес-задач. Обзор —
+`README.md` и `docs/architecture/overview.md`; индекс документации — `docs/README.md`; решения — `docs/adr/`.
+Phase E2-04 не начинается без решения владельца.
 
 ---
 
@@ -71,8 +73,10 @@ monolith mission checkpoint <missionId> --summary "..." [--remaining "..." ...] 
 monolith mission checkpoints <missionId>
 ```
 
-This records development missions in `.monolith/state.json`,
-independent of any single AI session's memory. **This is not
+This records development missions in the state shared by all worktrees
+(`.git/monolith/state.json`), independent of any single AI session's memory.
+**Never run `monolith state adopt` on the archived legacy files in `.git/monolith/legacy/`:** it replaces the shared
+state with an older, smaller set of missions. **This is not
 runtime-enforced in v0.1:** nothing prevents an AI session from editing
 code without ever calling `mission start`/`finish`. It is a recommended
 discipline, not a gate.
