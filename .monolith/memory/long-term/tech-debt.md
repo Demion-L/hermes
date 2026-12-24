@@ -15,8 +15,9 @@ Tracks intentional technical debt to prevent accidental "fixing" of accepted tra
 
 | ID  | Description | Accepted | Rationale |
 | --- | ----------- | -------- | --------- |
-| TD-001 | `len(tool_result.output or {})` in agent.py may raise `TypeError` if a tool handler returns a non-dict output (SEC-003 LOW-2) | 2026-11-15 (owner) | Current handlers return dicts; fix when external/plugin handlers appear. Not fixed in WP4 (tests-only). |
+| TD-001 | `len(tool_result.output or {})` in `src/hermes_core/runtime.py` (trace of TOOL_EXECUTION) assumes a dict output (SEC-003 LOW-2). Checked 2026-12-24: a non-dict handler result fails earlier — `ToolResult` raises `ValidationError` in `src/hermes_core/executor.py` and the whole run becomes FAILED (`validation_error`) | 2026-11-15 (owner) | Current handlers return dicts; fix when external/plugin handlers appear. Not fixed in WP4 (tests-only). |
 | TD-002 | SEC-003 LOW-1: hostile evaluator status (needs a substituted trusted evaluator; fail-closed preserved) | 2026-11-15 (owner) | Exploit requires compromise of trusted code. |
+| TD-003 | The SupportOps capability imports the private `_failure_code` of the core (`src/hermes_capabilities/supportops/capability.py`, re-used by `agent.py`), so a core internal is an undeclared dependency of a capability | not accepted yet (recorded 2026-12-24, HERMES-GOV-001) | Core is frozen by tagged contracts (ADR-008); changing it needs an owner decision. |
 
 ---
 
@@ -24,3 +25,13 @@ Tracks intentional technical debt to prevent accidental "fixing" of accepted tra
 
 <!-- Debt that has been consciously accepted with a known trade-off. -->
 <!-- Do NOT fix accepted debt without explicitly revisiting the decision. -->
+
+---
+
+## Under Observation
+
+Not confirmed debt: documented symptoms that need reproduction first.
+
+| ID | Description | Source | State |
+| --- | --- | --- | --- |
+| OBS-001 | Intermittent `StorageUnavailable` in a full PostgreSQL test run (the module passes on its own) | `.monolith/memory/working/active.md` (2026-11-28), `.monolith/context/maps/roadmap-epoch-2-hermes.md` | Not reproduced in the runs those sources mention; not re-checked on 2026-12-24 |
