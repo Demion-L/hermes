@@ -36,13 +36,15 @@ restart it. Both services are user units wanted by `default.target`; lingering i
 
 ## Owner steps (once)
 
-1. The HERMES tunnel already exists: `tunnel_6b2cd8ab734c81919efcf403d2dc8e33`. Do not create another one.
+1. Use the existing HERMES tunnel; do not create a second one. Its id is infrastructure configuration and is not kept in Git:
+   take it from the OpenAI platform, or on a configured machine from `~/.config/hermes-tunnel/hermes.yaml`.
+   It has the form `tunnel_` + 32 hex characters (`<tunnel_id>` below).
 2. Have a runtime API key with **Tunnels Read + Use**
    (<https://platform.openai.com/settings/organization/api-keys>). A separate key for HERMES is recommended.
 3. In a terminal on this machine, from the repository root (the key is typed with hidden input; do not paste it into a chat):
 
    ```
-   bash scripts/ops/hermes-mcp-tunnel-setup.sh tunnel_6b2cd8ab734c81919efcf403d2dc8e33
+   bash scripts/ops/hermes-mcp-tunnel-setup.sh <tunnel_id>
    ```
 
 4. In ChatGPT: <https://chatgpt.com/#settings/Connectors> → enable developer mode if asked → create a connector named

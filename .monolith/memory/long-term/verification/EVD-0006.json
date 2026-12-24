@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0006",
+  "storyId": null,
+  "command": "env PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest tests/service -q -p no:cacheprovider -m not postgres",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T17:03:13.459Z",
+  "gitHead": "f4e6a3b13660376e4633b9c06b91997ae6c6545b",
+  "dirty": false,
+  "note": null,
+  "durationMs": 6745
+}
