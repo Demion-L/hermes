@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0001",
+  "storyId": null,
+  "command": "python3 -I /tmp/claude-1000/s/936569766651/scratchpad/mcp_assert.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T12:50:28.299Z",
+  "gitHead": "ba83d87970850a02a76107434645f831c79bc426",
+  "dirty": true,
+  "note": null,
+  "durationMs": 467
+}

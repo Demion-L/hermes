@@ -27,3 +27,6 @@ node_modules/
 .monolith/state.json
 .monolith/memory/working/governance-result.md
 .monolith/memory/working/integrity-result.md
+
+# MONOLITH transport store (local, never committed)
+/.monolith/durable/
