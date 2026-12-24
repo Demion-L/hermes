@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0004",
+  "storyId": null,
+  "command": ".venv/bin/python -m pytest tests -q -p no:cacheprovider",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T13:47:27.746Z",
+  "gitHead": "ba83d87970850a02a76107434645f831c79bc426",
+  "dirty": true,
+  "note": null,
+  "durationMs": 210665
+}
