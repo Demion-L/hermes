@@ -64,8 +64,27 @@
 
 Учтённый технический долг — [tech-debt](../../.monolith/memory/long-term/tech-debt.md).
 
+## Конфигурация tenant
+
+`get_active(tenant_id)` принимает любой идентификатор ([contracts.py](../../src/hermes_tenancy/contracts.py)): изоляцию
+конфигурации обеспечивает вызывающий код, а не сигнатура. Пункт T8 HX-1-MT «невозможен по сигнатуре» буквально не выполнен.
+
+## Миграции только вперёд
+
+Обратных миграций нет ([migrate.py](../../src/hermes_service/db/migrate.py)): схему после 0002 нельзя вернуть средствами
+проекта, процедура восстановления из копии не описана и не проверялась. Критерий E2P03-03 «миграция откатима на пустой
+БД» не выполнен ([проект DEC-2026-0005](../hermes/gov-001/07-DECISION-E2P03-03.md)).
+
+## Блокер реального использования Property Maintenance
+
+Домен **нельзя использовать с настоящими жильцами**, пока не устранены IDEA-002 (ответ обещает направить техника, хотя
+наряда нет и человек не уведомлён) и IDEA-006 (опасные ситуации не распознаются). `escalate_to_human` пишет только в
+список в памяти и никого не уведомляет. Принцип Outcome Integrity (IDEA-007) пока не соблюдается.
+
 ## Зарегистрированные пробелы (TODO)
 
 PM-ответ заявляет действие, которого не было, — [IDEA-002](../../.monolith/memory/long-term/ideas/IDEA-002.md); нет сборки HTTP API —
 [IDEA-003](../../.monolith/memory/long-term/ideas/IDEA-003.md); нет выдачи API-ключей — [IDEA-004](../../.monolith/memory/long-term/ideas/IDEA-004.md); worker-путь без классификации —
 [IDEA-005](../../.monolith/memory/long-term/ideas/IDEA-005.md).
+Распознавание опасных ситуаций — [IDEA-006](../../.monolith/memory/long-term/ideas/IDEA-006.md); реализация Outcome Integrity —
+[IDEA-007](../../.monolith/memory/long-term/ideas/IDEA-007.md).

@@ -19,7 +19,7 @@
       "tests/test_core_coupling_baseline.py"
     ],
     "tests": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nПроверка текущей ревизии `__HEAD__` (monolith evidence run): integrity `__EVD_INTEGRITY__` — `__CMD_INTEGRITY__`; governance `__EVD_GOVERNANCE__` — `__CMD_GOVERNANCE__`. Это подтверждает состояние кода на этой ревизии, а не прошлые прогоны.\n\nКритерии приёмки и чем они проверяются сейчас:\n\n- Карта зависимостей в docs/hermes/phase02/PHASE-02-PLAN.md §2 — документ присутствует.\n- tests/test_core_coupling_baseline.py (ratchet) проходит — входит в полный прогон.\n\nПриёмка: статус COMPLETED проставлен в planning-документе commit `6828502` (Phase 02 closure), фаза опубликована в `origin/main`. Отдельной записи о приёмке владельцем именно этой Story в репозитории нет.",
-    "keyDecisions": "Ratchet вместо разовой проверки: связанность может только уменьшаться.",
+    "keyDecisions": "Ratchet вместо разовой проверки связанности. По git: в `da81715` один потолок был поднят (`runtime/agent_state.py` 6→8), другие снижены; позже тест переписан и доведён до нулей, остаток `classif*` в ядре — 10 вхождений.",
     "adrs": [],
     "lessons": "В planning-документе чек-боксы критериев этой Story исторически не отмечены."
   },

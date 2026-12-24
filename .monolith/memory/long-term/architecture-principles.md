@@ -24,6 +24,15 @@ Stable architectural principles for this project. Read before every implementati
 
 ---
 
+## Proposed (not implemented, not yet held)
+
+- **Outcome Integrity Principle.** An agent must never claim an outcome that has not been achieved or verified. The
+  answer reflects the actual execution state; a planned, blocked or approval-pending action is never presented as done
+  or guaranteed. Proposed by the owner on 2026-12-24; current code violates it (IDEA-002); implementation is a separate
+  operation (IDEA-007).
+
+---
+
 ## Stack Decisions
 
 - Python >= 3.11, FastAPI, Pydantic (`pyproject.toml`; D-5 in `docs/design/api-003-product-track.md`).

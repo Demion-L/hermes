@@ -59,6 +59,9 @@ authority: authoritative
 | classification and response failures fail closed | `src/hermes_capabilities/supportops/capability.py`, `src/hermes_core/runtime.py`, `refund_response.py` | `tests/test_classification_fail_closed.py`, `tests/test_sec003_regression.py`, `tests/test_policy_consolidation.py` |
 | security regression tests | — | `tests/test_sec003_regression.py`, `tests/security_eval/` |
 
+Решение владельца 2026-12-24: `COMPLETE` принят в первоначальных границах библиотечного `SupportAgent`; последующий
+сервисный путь исполнения в эти границы не входит.
+
 **Граница объёма.** Критерии фазы заявлены и проверены для агента SupportOps как библиотечного компонента
 (`SupportAgent` с заданными классификатором и оценщиком возврата; сборка — `run_agent.py`). В пути сервиса и worker
 (`src/hermes_demo/assembly.py`) `SupportOpsCapabilityFactory` создаётся **без классификатора**: deny-by-default gate и
@@ -209,7 +212,8 @@ Stories не заводились. API-004 HTTP slice, Evaluation Framework, а�
 | HERMES-E2P03-08 | Multi-Tenant Platform Validation | COMPLETED |
 
 Оговорка по E2P03-03: критерий плана «миграция 0002 откатима на пустой БД» не подтверждён — обратной миграции и теста
-отката нет; приёмка относится к фазе в целом (D45).
+отката нет; приёмка относится к фазе в целом (D45). Принятие с отклонением — проект DEC-2026-0005
+(`docs/hermes/gov-001/07-DECISION-E2P03-03.md`), вступает в силу с утверждением digest campaign.
 
 ### Phase E2-04 — AI Dispatcher
 
