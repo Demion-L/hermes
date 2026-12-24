@@ -23,15 +23,17 @@ referenced_by:
 
 ## Current Story
 
-No active story.
+No active story recorded.
+
+Previous recorded story: **HERMES-E2P03-08 — Multi-Tenant Platform Validation** (COMPLETED 2026-12-24)
 
 ---
 
 ## Last Finalization
 
-**Story:** SUPPORTOPS-SEC-003 — Object-Level Authorization & Response Fail-Closed
-**Date:** 2026-11-15
-**Capsule:** `.monolith/memory/working/phases/phase-3/stories/story-supportops-sec-003-finalization.md`
+**Story:** HERMES-E2P03-08 — Multi-Tenant Platform Validation
+**Date:** 2026-12-24
+**Capsule:** `.monolith/memory/working/phases/phase-e2-03/stories/story-hermes-e2p03-08.md`
 
 ---
 

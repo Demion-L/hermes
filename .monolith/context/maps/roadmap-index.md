@@ -212,8 +212,8 @@ Stories не заводились. API-004 HTTP slice, Evaluation Framework, а�
 | HERMES-E2P03-08 | Multi-Tenant Platform Validation | COMPLETED |
 
 Оговорка по E2P03-03: критерий плана «миграция 0002 откатима на пустой БД» не подтверждён — обратной миграции и теста
-отката нет; приёмка относится к фазе в целом (D45). Принятие с отклонением — проект DEC-2026-0005
-(`docs/hermes/gov-001/07-DECISION-E2P03-03.md`), вступает в силу с утверждением digest campaign.
+отката нет; приёмка относится к фазе в целом (D45). Принятие с отклонением — DEC-2026-0005 (принят 2026-12-24)
+(`docs/hermes/gov-001/07-DECISION-E2P03-03.md`).
 
 ### Phase E2-04 — AI Dispatcher
 

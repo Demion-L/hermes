@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0013",
+  "storyId": null,
+  "command": "env HERMES_REQUIRE_PG=1 uv run --frozen python -m pytest tests -q -p no:cacheprovider",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T19:06:38.711Z",
+  "gitHead": "9653d7a292b7a5a7349f37e2cff3113b8416ce46",
+  "dirty": false,
+  "note": null,
+  "durationMs": 215996
+}

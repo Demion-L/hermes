@@ -78,3 +78,25 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Decision:** The project is called HERMES; SupportOps Agent is the Epoch I name and the first domain.
 **Consequences:** Code, history and contracts are inherited; technical renaming is ADR-009.
 **Source:** `docs/hermes/00-owner-decision-2026-11-27.md` (D1–D3)
+
+### DEC-2026-0005 — E2P03-03 accepted with a known deviation
+
+**Date:** 2026-12-24
+**Story:** HERMES-E2P03-03
+**Status:** Active
+
+**Context:** The acceptance criterion requires a migration that can be rolled back on an empty database. No down migration exists and nothing tests a rollback of 0002.
+**Decision:** The historical scope is accepted with a known deviation. That criterion item is NOT fulfilled and is not changed.
+**Consequences:** Migrations are forward-only. A verified database recovery procedure does not exist; this limits commercial readiness. Not a precedent.
+**Source:** `docs/hermes/gov-001/07-DECISION-E2P03-03.md`
+
+### DEC-2026-0006 — Deviations accepted for E2P02-02, E2P02-05, E2P03-05, E2P03-07; Core Contracts approved retroactively
+
+**Date:** 2026-12-24
+**Story:** HERMES-E2P02-02, HERMES-E2P02-05, HERMES-E2P03-05, HERMES-E2P03-07
+**Status:** Active
+
+**Context:** An audit of the retroactive records found criteria that were not met literally.
+**Decision:** The historical scope of the four Stories is accepted with the deviations listed in the source. On 2026-12-24 the owner approved the Phase 02 Core Contracts as tagged `hermes-core-contracts-v1`. This is a new, retroactive approval and does not state that any approval took place during Phase 02.
+**Consequences:** IDEA-009 (lost security regression coverage) is to be done first, before further changes to authority or business stores. IDEA-008 is separate work. IDEA-002 and IDEA-006 block real use of Property Maintenance. None of this is implemented by HERMES-GOV-001.
+**Source:** `docs/hermes/gov-001/08-DECISION-OTHER-DEVIATIONS.md`
