@@ -1,86 +1,54 @@
-# Структура кодовой базы (E2-Phase 01, codebase organization)
+# Структура кодовой базы
 
-Behavior-preserving реорганизация `src/supportops_agent`. Функциональность, публичные контракты HTTP-сервиса,
-security-инварианты и Evaluation recordings не менялись; изменены только расположение модулей и пути импорта.
-Пакет HTTP-сервиса переименован `supportops_service` → `hermes_service` (Technical Identity Migration, `docs/hermes/11-technical-identity-migration.md`); `supportops_agent` сохраняет имя предметного домена SupportOps.
-
-## Карта
+Текущая раскладка. Устройство и взаимодействие компонентов — [overview](overview.md).
 
 ```
 src/
-  supportops_agent/            Агентное ядро SupportOps (офлайн, без БД и HTTP)
-    models.py                  Доменные модели (SupportTicket, OrderRecord, SupportCase) и модели трассы (AgentRun/AgentStep)
-    classification.py          Классификация обращений: протокол TicketClassifier, fail-closed, OpenAI-реализация
-    business/                  Предметная область SupportOps
-      mock_data.py             In-memory «хранилище» заказов/клиентов/кейсов, BUSINESS_DATE
-      support_tools.py         Бизнес-функции инструментов (lookup_order, get_order_tracking, create_support_case …), object-level authorization
-      policy.py                Детерминированный RefundPolicyEngine (без LLM/сети/БД)
-      refund_facts.py          Доверенный источник VerifiedRefundFacts
-      refund_evaluation.py     Оркестратор «LLM предлагает → факты → политика решает», check_refund_eligibility
-      refund_response.py       Policy-first сборка финального ответа
-    tools/                     Контур вызова инструментов
-      definitions.py           TOOL_REGISTRY, ToolDefinition, схемы аргументов и LLM-схемы
-      authorization.py         Authorization Gate (deny-by-default), ExecutionContext
-      executor.py              execute_tool_call: gate → валидация → handler → безопасные ошибки, trusted binding
-    runtime/                   Исполнение агента
-      agent.py                 SupportAgent: цикл LLM↔tools, sanitization трассы (SR-4), fail-safe
-      agent_state.py           Состояние одного прогона
-      run_manager.py           Жизненный цикл AgentRun
-  hermes_service/          HTTP-сервис (FastAPI), security, PostgreSQL — не изменялся
-evaluation/                    Evaluation Harness (fake / record / replay), импортирует только supportops_agent
-experiments/agent_commons/     Изолированный эксперимент, не импортирует supportops_agent
+  hermes_core/                 доменно-нейтральное ядро
+    runtime.py                 AgentRuntime: цикл прогона
+    registry.py                Capability Registry, ResolvedProfile
+    contracts.py               Capability, PreStep, RunRequest, TrustedContext
+    authorization.py           Authorization Gate (deny-by-default)
+    executor.py                исполнение вызова инструмента
+    tools.py                   ToolSpec
+    trace.py, tracing.py       модели trace и фильтрация метаданных
+  hermes_tenancy/              TenantConfig, composer, trusted tenant id, data scopes, контракты исполнителя
+  hermes_capabilities/
+    supportops/                адаптация SupportOps к ядру, SupportAgent
+    property_maintenance/      второй (синтетический) домен
+  supportops_agent/            предметная часть SupportOps
+    models.py, classification.py
+    business/                  заказы и кейсы, object-level проверки, refund-политика, demo seed
+  hermes_service/              HTTP (routers/, security/), PostgreSQL (db/, repositories/), исполнение (execution/)
+  hermes_demo/                 composition root Demo Mode, DemoClient, CLI
+evaluation/                    офлайн-оценка сценариев
+evals/, scripts/               оценка классификатора на реальной модели
+tests/                         в т.ч. hermes_core, tenancy, service, db, integration, security_eval, property_maintenance, evaluation
+experiments/agent_commons/     изолированный эксперимент, не часть платформы
+docs/                          architecture/, adr/, security/, design/ (исторические), hermes/ (исторические записи Epoch II)
 ```
 
-## Зависимости (только вниз, циклов нет)
+## Зависимости пакетов
 
-```
-models  ←  classification  ←  business  ←  tools  ←  runtime
-```
-
-| Пакет | Зависит от |
+| Пакет | Может импортировать из `src/` |
 |---|---|
-| `classification` | `models` |
-| `business` | `models`, `classification` (`refund_evaluation` использует `TicketClassification`/`TicketIntent`) |
-| `tools` | `models`, `business` |
-| `runtime` | `models`, `classification`, `business`, `tools` |
+| `hermes_core` | — |
+| `hermes_tenancy` | `hermes_core` |
+| `supportops_agent` | `hermes_core` |
+| `hermes_capabilities` | `hermes_core`, `supportops_agent` |
+| `hermes_service` | `hermes_core`, `hermes_tenancy` |
+| `hermes_demo` | все перечисленные; его не импортирует никто |
 
-`hermes_service` и `supportops_agent` по-прежнему не импортируют друг друга. Границы проверяет
-`tests/test_package_layering.py` (направление зависимостей, запрет относительных импортов, запрет импорта service-слоя).
+Проверяется [test_architecture_boundaries_d41.py](../../tests/test_architecture_boundaries_d41.py). Внутри `supportops_agent` порядок `models ← classification ← business` проверяет [test_package_layering.py](../../tests/test_package_layering.py).
 
-## Почему так
+## Старые пути
 
-- **`tools/` включает `authorization.py`.** Gate принимает `ToolDefinition`, а executor вызывает Gate; отдельный
-  пакет `security/` создал бы цикл `tools ↔ security`. Gate — это авторизация именно вызовов инструментов.
-- **`business/` объединяет данные, политику и бизнес-функции.** `tools/definitions.py` зависит от `refund_evaluation`
-  и `support_tools`, а `refund_facts` — от `support_tools`; раздельные пакеты `refund`/`data` дали бы циклы пакетов.
-  Весь SupportOps-специфичный код (то, что при модульной архитектуре HERMES станет доменным модулем) лежит в одном месте.
-- **`models.py` и `classification.py` оставлены модулями верхнего уровня:** это листовые слои без внутренней структуры;
-  отдельные пакеты из одного файла были бы искусственными.
-- **`agent.py` (≈900 строк) не разделялся.** Внутри есть выделяемый блок sanitization трассы (SR-4), но его вынос — это
-  изменение кода, а не перемещение, и затрагивает security-тесты; кандидат на отдельную задачу.
+Пакеты `supportops_agent.runtime` и `supportops_agent.tools` удалены в E2-Phase 02, `supportops_service` переименован в `hermes_service` в E2-Phase 01 ([миграция идентификаторов](../hermes/11-technical-identity-migration.md)). Документы `docs/design`, `docs/security`, `docs/hermes/0*`, `.monolith/context` описывают состояние на момент написания и сохраняют старые пути.
 
-## Старые → новые пути
-
-| Было | Стало |
+| Было (Epoch I) | Стало |
 |---|---|
-| `supportops_agent.agent` / `agent_state` / `run_manager` | `supportops_agent.runtime.*` |
-| `supportops_agent.tool_definitions` / `authorization` / `tool_executor` | `supportops_agent.tools.definitions` / `authorization` / `executor` |
-| `supportops_agent.tools` | `supportops_agent.business.support_tools` |
-| `supportops_agent.mock_data` / `policy` / `refund_facts` / `refund_evaluation` / `refund_response` | `supportops_agent.business.*` |
-| `supportops_agent.models` / `classification` | без изменений |
-
-Документы Epoch I и ранние документы Epoch II (`docs/design`, `docs/security`, `docs/hermes/0*`, `.monolith/context`) описывают
-состояние на момент написания и сохраняют прежние пути как исторические.
-
-## Тестовые гарды, затронутые реорганизацией
-
-- `tests/evaluation/test_record_replay.py::test_r15_src_is_unchanged_since_eval_baseline` (сравнение `src/supportops_agent` с коммитом
-  `5afdf2d`) заменён. Назначение — гарантировать, что оценка не меняет оцениваемую систему. Теперь:
-  `test_r15_harness_run_does_not_modify_production_sources` (хеши всех `src/**/*.py` до/после прогонов replay и record совпадают),
-  `test_r15_evaluation_package_depends_only_on_agent_not_on_service`; `test_r15_replay_does_not_modify_production_objects` не менялся.
-  Регрессии поведения по-прежнему ловят replay-recordings и fake/replay-согласованность.
-- `tests/test_policy_consolidation.py::test_only_policy_engine_holds_refund_day_limits`: `glob("*.py")` → `rglob("*.py")`
-  (иначе гард молча проверял бы пустой набор) плюс проверка, что файлы найдены.
-
-
-> **Обновление E2-Phase 02 (integration):** пакеты `supportops_agent.runtime` и `supportops_agent.tools` удалены; исполнительное ядро — `hermes_core`, предметные модули — `hermes_capabilities.{supportops,property_maintenance}`; в `supportops_agent` остались `models`, `classification`, `business`. См. `docs/hermes/phase02/PHASE-02-VALIDATION.md`.
+| `supportops_agent.agent`, `agent_state`, `run_manager` | `hermes_capabilities.supportops.*`; цикл прогона — `hermes_core.runtime` |
+| `supportops_agent.tool_definitions`, `authorization`, `tool_executor` | `hermes_capabilities.supportops.tools` / `authorization` / `executor` поверх `hermes_core` |
+| `supportops_agent.tools` (бизнес-функции) | `supportops_agent.business.support_tools` |
+| `supportops_agent.mock_data`, `policy`, `refund_*` | `supportops_agent.business.*` |
+| `supportops_service` | `hermes_service` |

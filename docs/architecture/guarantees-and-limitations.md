@@ -1,0 +1,65 @@
+# Гарантии и ограничения
+
+Единственное место, где формулируются гарантии. Остальные документы описывают устройство и ссылаются сюда.
+
+## Общие границы
+
+Всё ниже действительно **только** в таких условиях ([D45](../hermes/phase03/DECISIONS-D45-D51-CLOSURE.md)):
+
+- модель — детерминированный fake; на реальных моделях ничего не измерялось;
+- capability и код приложения — доверенные;
+- синтетические данные и три синтетических tenant; production-масштаб не проверялся;
+- изоляция tenant — на уровне приложения;
+- готовность к коммерческой эксплуатации не заявляется (D49).
+
+«Проверяется тестом» означает, что тест есть в репозитории, а не что он запускался на конкретной ревизии; результаты запусков фиксируются в Evidence. PG-тесты без базы пропускаются.
+
+## Гарантии
+
+| Гарантия | Граница | Тесты |
+|---|---|---|
+| Обработчик инструмента вызывается только при `ALLOW` Gate | защищает от модели, не от Python-кода в процессе | [test_core_conformance.py](../../tests/hermes_core/test_core_conformance.py), [test_authorization.py](../../tests/test_authorization.py) |
+| Модель не может задать или заменить доверенные параметры | только для параметров, объявленных в `trusted_params` | [test_core_conformance.py](../../tests/hermes_core/test_core_conformance.py), [test_trusted_ticket_binding.py](../../tests/test_trusted_ticket_binding.py) |
+| SupportOps: чужой объект неотличим от несуществующего | по форме и тексту; тайминг не оценивался | [test_object_authorization.py](../../tests/test_object_authorization.py) |
+| Тексты исключений не выходят в модель, trace и ответы | коды из закрытых наборов | [test_exception_sanitization.py](../../tests/test_exception_sanitization.py) |
+| Trace не содержит сообщений, аргументов и результатов | остаточный риск по ключам — ниже | [test_trace_metadata_only.py](../../tests/test_trace_metadata_only.py), [test_core_trace_keys.py](../../tests/hermes_core/test_core_trace_keys.py) |
+| Один прогон на экземпляр runtime | в пределах процесса | [test_agent_concurrency.py](../../tests/test_agent_concurrency.py) |
+| Ядро не зависит от доменов и tenant | статические проверки импортов и словаря | [test_core_independence.py](../../tests/test_core_independence.py), [test_core_neutrality_t11.py](../../tests/tenancy/test_core_neutrality_t11.py) |
+| Tenant берётся из credential и строки run | компрометация ключа даёт доступ ко всему этому tenant | [test_tickets_post_http.py](../../tests/service/test_tickets_post_http.py), [test_trusted_tenant_context.py](../../tests/tenancy/test_trusted_tenant_context.py) |
+| Конфигурации и исполнение разных tenant независимы | HX-1-MT «CONFIRMED within declared experimental boundaries» | [test_composition.py](../../tests/tenancy/test_composition.py), [test_t3_pg_real_stack.py](../../tests/integration/test_t3_pg_real_stack.py) |
+| Повтор с тем же ключом идемпотентности не создаёт второй run | пока существует тикет; в пределах tenant | [test_tickets_pg.py](../../tests/db/test_tickets_pg.py) |
+| Не более **одной попытки** на run; чужой итог не перезаписывается | это не exactly-once | [test_run_store_pg.py](../../tests/db/test_run_store_pg.py) |
+| `completed` только при успешном trace и непустом ответе | не говорит о правильности ответа | [test_executor.py](../../tests/service/test_executor.py) |
+
+## Ограничения
+
+**Исполнение**
+- Нет таймаута прогона, вызова модели и инструментов; таймауты есть только у БД.
+- Нет retry и reclaim: прогон упавшего воркера навсегда остаётся `running` (D6).
+- Нет канала подтверждения: инструменты `requires_approval` не исполняются.
+- Неизвестное имя инструмента проваливает весь прогон.
+- Модель получает схемы всех инструментов профиля, включая те, что Gate не разрешит.
+- `max_steps = N` допускает не более N−1 раундов инструментов для успеха.
+
+**Данные и изоляция**
+- Бизнес-данные и побочные эффекты (case, work order) — в памяти процесса, теряются при перезапуске (D43).
+- Нет RLS, одна роль БД (D5). Статический guard SQL не равен изоляции на уровне БД.
+- Нет проверенной идентичности конечного пользователя.
+- Незнакомый tenant регистрируется в БД при первом приёме тикета (D25/D34).
+- Нет sandbox для capability.
+- `message` и `answer` хранятся в БД без утверждённой политики retention; триггер не запрещает `DELETE` тикета.
+- Отключение tenant или отзыв ключа не прерывают начатый прогон (D29).
+- `config_hash` выявляет расхождение, но не доказывает подлинность конфигурации.
+
+**Наблюдаемость и эксплуатация**
+- Trace не сохраняется; эндпоинта trace нет.
+- Ключ trace в форме идентификатора проходит, если capability не объявила `_keys`; ни одна из двух не объявляет (D47, P7).
+- Нет rate limiting, мониторинга и supervision; `/readyz` не проверяет БД.
+- Нет готовой сборки HTTP-сервера и выдачи API-ключей.
+
+**Модель и домены**
+- Воркер работает только в Demo Mode; Live Mode per tenant не реализован; `credential_refs` не разрешаются.
+- В пути воркера нет классификации и policy-first ответа о возврате ([capabilities](capabilities.md)).
+- Property Maintenance: текст о направлении техника при заблокированном аварийном наряде; правило о холоде недостижимо через сервис.
+
+Учтённый технический долг — [tech-debt](../../.monolith/memory/long-term/tech-debt.md).
