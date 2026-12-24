@@ -21,8 +21,16 @@ SEC-003 (owner decision D-11).
 | --- | --- |
 | M01 API Foundation | влит (`b33191b`, `c369cb9`): FastAPI, конфигурация, `/healthz`, `/readyz`, контракт ошибок, Demo Mode |
 | M02 Trusted Identity & Persistence | влит (INTEGRATION-GATE-01 `5afdf2d`; HTTP slice `18a0cfb`, `030c45d`): API-ключи, scopes, tenant из credential, PostgreSQL, тикеты и runs, идемпотентный `POST /v1/tickets`, `GET /v1/tickets/{id}` |
-| M03 Execution Integration | реализован в `HERMES-E2P03-06` (`aaf7501`, `0072922`): claim/fencing, polling-worker, интеграция capability, результат в БД, `answer` в GET. Только Demo Mode |
+| M03 Execution Integration | реализован в `HERMES-E2P03-06` (`aaf7501`, `0072922`): claim/fencing, polling-worker, интеграция capability, результат в БД, `answer` в GET. Только Demo Mode; `SupportOpsCapabilityFactory` там без классификатора |
 | M04 Vertical Slice Acceptance | **не проводилась**: приёмки Story нет |
+
+Известные разрывы пути сервиса (проверено по коду 2026-12-24):
+
+- нет готовой сборки HTTP-сервера с `/v1`: `create_app` с репозиторием ключей и `create_tickets_router` собирают только
+  тесты; точка запуска есть лишь у worker (`python -m hermes_demo.worker`);
+- `src/hermes_demo/assembly.py` создаёт `SupportOpsCapabilityFactory()` без `classifier_factory`: классификация,
+  fail-closed по её ошибке и policy-first ответ о возврате в пути worker не выполняются (есть только в библиотечном
+  `SupportAgent`); текст модели не фильтруется.
 
 Не сделано относительно scope ниже: Live Mode (сервис отклоняет `HERMES_DEMO_MODE=false` для worker), reclaim / retry
 зависших runs, приёмка по критериям. Чек-боксы критериев не отмечаются до приёмки. Названия пакетов в коде изменились:

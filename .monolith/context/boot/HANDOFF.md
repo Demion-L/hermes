@@ -28,6 +28,8 @@ HERMES-GOV-001 — восстановление документации и gove
 ## Current State
 
 - Фазы Epoch II E2-00…E2-03 завершены; E2-04…E2-10 — PLANNED.
+- Путь сервиса неполон: нет готовой сборки HTTP-сервера с `/v1`; worker собирает SupportOps без классификатора
+  (`context/planned/SUPPORTOPS-API-004.md`).
 - Открытые Stories Epoch I: API-004 (IN PROGRESS), EVAL-001 (IN PROGRESS), SEC-004 и остальные — PLANNED.
 - Ретроактивная финализация 15 Stories `HERMES-E2P02-01…07`, `E2P03-01…08` подготовлена:
   `docs/hermes/gov-001/campaign/README.md`. `apply` — только после утверждения digest владельцем. Выполнена ли она —

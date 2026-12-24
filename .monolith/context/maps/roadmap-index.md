@@ -59,6 +59,13 @@ authority: authoritative
 | classification and response failures fail closed | `src/hermes_capabilities/supportops/capability.py`, `src/hermes_core/runtime.py`, `refund_response.py` | `tests/test_classification_fail_closed.py`, `tests/test_sec003_regression.py`, `tests/test_policy_consolidation.py` |
 | security regression tests | — | `tests/test_sec003_regression.py`, `tests/security_eval/` |
 
+**Граница объёма.** Критерии фазы заявлены и проверены для агента SupportOps как библиотечного компонента
+(`SupportAgent` с заданными классификатором и оценщиком возврата; сборка — `run_agent.py`). В пути сервиса и worker
+(`src/hermes_demo/assembly.py`) `SupportOpsCapabilityFactory` создаётся **без классификатора**: deny-by-default gate и
+ownership там действуют, но шага классификации нет, поэтому fail-closed по ошибке классификации и детерминированный
+(policy-first) текст о возврате с фильтром ответа LLM в этом пути **не работают**. Worker работает только в Demo Mode с
+детерминированной fake-моделью.
+
 Границы (что `COMPLETE` не означает):
 
 - свободный текст LLM фильтруется только по теме возвратов (эвристика по ключевым словам); общий фильтр ответа не
@@ -137,7 +144,8 @@ Evaluation Harness / Dataset Engineering. Уже реализовано: дет�
 
 Объём перенесён в `E2-05` (каналы и интеграции) и `E2-10` (Commercial Readiness). Уже реализовано: FastAPI-сервис
 (`POST /v1/tickets`, `GET /v1/tickets/{id}`, `/healthz`, `/readyz`), API-ключи со scopes и tenant из credential,
-PostgreSQL и миграции, polling-worker в Demo Mode. **Не реализованы:** live-модель в сервисе, production-конфигурация и
+PostgreSQL и миграции, polling-worker в Demo Mode (без шага классификации). **Не реализованы:** готовая точка запуска
+HTTP-сервера с `/v1` (`create_app` с репозиторием ключей и роутером тикетов собирают только тесты), live-модель в сервисе, production-конфигурация и
 наблюдаемость, deployment, квоты и rate limits, provisioning. Проект **не** production-ready.
 
 | Story | Title | Status |
