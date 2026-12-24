@@ -48,7 +48,7 @@ authority: authoritative
 **Status:** COMPLETE
 **Goal:** the agent cannot act beyond verified authority or policy.
 
-Статус выставлен 2026-12-24 по критериям приёмки фазы, проверенным на коде ревизии `1e9e2f8` (это проверка текущей
+Статус выставлен 2026-12-24 по критериям приёмки фазы, проверенным чтением кода и прогоном тестов на ревизии `1e9e2f8` (отдельной записи Evidence на этой ревизии нет) (это проверка текущей
 ревизии, а не прошлого состояния):
 
 | Критерий | Код | Тесты |
@@ -207,6 +207,9 @@ Stories не заводились. API-004 HTTP slice, Evaluation Framework, а�
 | HERMES-E2P03-06 | Service-to-Runtime Bridge | COMPLETED |
 | HERMES-E2P03-07 | Multi-Tenant Security Evaluation (SEC-004) | COMPLETED |
 | HERMES-E2P03-08 | Multi-Tenant Platform Validation | COMPLETED |
+
+Оговорка по E2P03-03: критерий плана «миграция 0002 откатима на пустой БД» не подтверждён — обратной миграции и теста
+отката нет; приёмка относится к фазе в целом (D45).
 
 ### Phase E2-04 — AI Dispatcher
 

@@ -43,7 +43,7 @@ docs/                          architecture/, adr/, security/, design/ (исто
 
 ## Старые пути
 
-Пакеты `supportops_agent.runtime` и `supportops_agent.tools` удалены в E2-Phase 02, `supportops_service` переименован в `hermes_service` в E2-Phase 01 ([миграция идентификаторов](../hermes/11-technical-identity-migration.md)). Документы `docs/design`, `docs/security`, `docs/hermes/0*`, `.monolith/context` описывают состояние на момент написания и сохраняют старые пути.
+Пакеты `supportops_agent.runtime` и `supportops_agent.tools` удалены в E2-Phase 02, `supportops_service` переименован в `hermes_service` в E2-Phase 01 ([миграция идентификаторов](../hermes/11-technical-identity-migration.md)). Документы `docs/design`, `docs/security`, `docs/hermes/0*`, ретроспектива и планы в `.monolith/context` описывают состояние на момент написания и сохраняют старые пути (roadmap в `.monolith/context/maps/` — текущий).
 
 | Было (Epoch I) | Стало |
 |---|---|

@@ -8,6 +8,7 @@ authority: proposal
 
 **Phase:** E2-Phase 03 — Multi-Tenant Orchestration ([roadmap](../maps/roadmap-epoch-2-hermes.md))
 **Status:** COMPLETED (Phase 03 closed 2026-12-02; HX-1-MT CONFIRMED within declared boundaries, D45; evidence: docs/hermes/phase03/PHASE-03-FINAL-EVIDENCE.md)
+**Оговорка (2026-12-24):** критерий «миграция откатима на пустой БД» не подтверждён (обратной миграции нет).
 **Owner session:** Клод 2 (repo, миграция 0002) + Клод 1 (модель, готова в G0)
 **Start:** после G0
 **Plan:** `docs/hermes/phase03/PHASE-03-PLAN.md`; контракты `docs/hermes/phase03/ADR-001-tenancy-contracts.md`; критерии `docs/hermes/phase03/HX1-MT-CRITERIA.md`

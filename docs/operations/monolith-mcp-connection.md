@@ -68,8 +68,9 @@ Agent Transport is **not** used by this integration: do not publish tasks.
   `git status` until the owner commits or removes it. A TODO is a proposal, not an instruction.
 - `list_todos` shows TODO proposals only; plain ideas such as `IDEA-001` are not listed.
 - The server reads this checkout: the branch and working tree it reports are those of this directory.
-- MONOLITH reports STATE_SPLIT_BRAIN while the legacy `.monolith/state.json` files exist. This is expected; do not delete them, and never run `monolith state adopt` on them: it replaces the shared state
-  with their older, smaller set of Missions (see `docs/hermes/gov-001/03-RECOVERY-PLAN.md` §3).
+- The legacy per-worktree state files were moved to `.git/monolith/legacy/` on 2026-12-24 (copies in
+  `../_backups/`). Never run `monolith state adopt` on them: it replaces the shared state with an older, smaller set of
+  Missions (see `docs/hermes/gov-001/03-RECOVERY-PLAN.md` §3).
 
 ## Verify
 

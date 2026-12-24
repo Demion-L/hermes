@@ -28,10 +28,14 @@ Tracks intentional technical debt to prevent accidental "fixing" of accepted tra
 
 ---
 
+Known doc-comment drift in code (not changed by HERMES-GOV-001, which does not touch `src/`):
+`hermes_demo/__main__.py` points to `python -m hermes_service.worker` (the entry point is `python -m hermes_demo.worker`);
+`hermes_service/routers/tickets.py` calls the worker a later phase.
+
 ## Under Observation
 
 Not confirmed debt: documented symptoms that need reproduction first.
 
 | ID | Description | Source | State |
 | --- | --- | --- | --- |
-| OBS-001 | Intermittent `StorageUnavailable` in a full PostgreSQL test run (the module passes on its own) | `.monolith/memory/working/active.md` (2026-11-28), `.monolith/context/maps/roadmap-epoch-2-hermes.md` | Not reproduced in the runs those sources mention; not re-checked on 2026-12-24 |
+| OBS-001 | Intermittent `StorageUnavailable` in a full PostgreSQL test run (the module passes on its own) | `docs/hermes/gov-001/ACTIVE-LOG-ARCHIVE.md` (2026-11-28) | Not reproduced in the runs those sources mention; not re-checked on 2026-12-24 |

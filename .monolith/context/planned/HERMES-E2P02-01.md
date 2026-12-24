@@ -11,7 +11,8 @@ authority: proposal
 **Owner session:** Клод 1
 **Plan:** `docs/hermes/phase02/PHASE-02-PLAN.md` (§3 контракты, §4 граф, §6 HX-1)
 
-Planning document only: no Missions, not in `active.md`. Scope is a proposal until the owner activates it.
+Planning document only: no Missions, not in `active.md`. Scope and criteria below are the original plan text, kept as written
+(unticked boxes were never updated); completion is recorded in `PHASE-02-VALIDATION.md`.
 
 ## Purpose
 Зафиксировать, какие части ядра зависят от SupportOps, проверяемо.

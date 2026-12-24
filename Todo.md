@@ -1,5 +1,9 @@
 # TODO
 
+> **Исторический список Epoch I, не поддерживается и местами неверен** (проверки владения, persistence и FastAPI
+> уже реализованы; trace по ADR-004 не логирует аргументы и результаты). Текущее состояние — [README](README.md) и
+> [roadmap](.monolith/context/maps/roadmap-index.md).
+
 > Легенда: `[x]` готово, `[~]` частично, `[ ]` не начато.
 >
 > Детальные планы открытых задач оформлены как Story Backlog: `.monolith/context/planned/`

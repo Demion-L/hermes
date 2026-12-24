@@ -40,7 +40,7 @@ HERMES-GOV-001 — восстановление документации и gove
 
 ## Constraints
 
-- Не выполнять `monolith state adopt` на старых `.monolith/state.json`: он заменяет общий state меньшим набором
+- Не выполнять `monolith state adopt` на архивных файлах `.git/monolith/legacy/`: он заменяет общий state меньшим набором
   (`docs/hermes/gov-001/03-RECOVERY-PLAN.md` §3). Общий state — `<git-common-dir>/monolith/state.json`.
 - `campaign apply` и push — только с разрешения владельца.
 - Ретроактивные записи не выдавать за историю разработки: Missions и checkpoints для Phase 02/03 тогда не велись.
@@ -50,5 +50,6 @@ HERMES-GOV-001 — восстановление документации и gove
 
 ## Next Step
 
-Интеграция результатов HERMES-GOV-001, затем campaign plan и утверждение digest владельцем. Текущие Missions —
+Результаты HERMES-GOV-001 интегрированы в `main` (не опубликованы). Ожидается утверждение владельцем digest campaign
+(`docs/hermes/gov-001/campaign/README.md`). Текущие Missions —
 `monolith mission list`.
