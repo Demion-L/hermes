@@ -60,26 +60,26 @@ Navigation guide for the cognitive architecture of this project.
 
 ## Knowledge Base
 
-| Location                              | Purpose                                              |
-| ------------------------------------- | ---------------------------------------------------- |
-| `MANIFESTO.md`                        | Engineering foundation — why this project exists     |
-| `docs/README.md`                      | Knowledge base navigation index                      |
-| `docs/DOCUMENTATION_PRINCIPLES.md`   | Documentation rules and layer hierarchy              |
-| `docs/adr/`                           | Architecture Decision Records                        |
-| `docs/adr/README.md`                  | The only ADR index (created with the first ADR)      |
-| `docs/architecture/`                  | Current system description                           |
-
-Add `docs/research/` and `docs/vision/` layers if this project's own
-knowledge base needs them — they are not provisioned by default.
+| Location | Purpose |
+| --- | --- |
+| `docs/README.md` | Knowledge base navigation index |
+| `docs/adr/`, `docs/adr/README.md` | Architecture Decision Records and their only index |
+| `docs/architecture/` | Current system description |
+| `docs/operations/` | Running and operating |
+| `docs/hermes/`, `docs/design/`, `docs/security/`, `docs/evaluation/` | History, contracts and evidence |
 
 ---
 
 ## Project Structure
 
-<!-- Describe your project's source code structure here. -->
-<!-- Example: -->
-<!-- | Directory | Purpose | -->
-<!-- |-----------|---------|  -->
-<!-- | `src/` | Application source code | -->
-<!-- | `packages/` | Shared packages | -->
-<!-- | `apps/` | Application entry points | -->
+| Directory | Purpose |
+| --- | --- |
+| `src/hermes_core/` | Domain-neutral execution core: contracts, registry, runtime, Authorization Gate, trace |
+| `src/hermes_tenancy/` | Tenant configuration, trusted context, composition |
+| `src/hermes_capabilities/` | Capabilities: `supportops`, `property_maintenance` (synthetic experiment) |
+| `src/supportops_agent/` | SupportOps domain: business rules, tenant store, classification |
+| `src/hermes_service/` | HTTP API, credentials, PostgreSQL, run executor and worker |
+| `src/hermes_demo/` | Demo Mode composition root |
+| `evaluation/` | Evaluation harness, datasets, recordings |
+| `tests/` | Test suite (PostgreSQL tests marked `postgres`) |
+| `experiments/` | Isolated experiments, outside the product |

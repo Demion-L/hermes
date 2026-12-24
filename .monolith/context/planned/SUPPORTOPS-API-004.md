@@ -9,14 +9,35 @@ authority: proposal
 **Story ID:** SUPPORTOPS-API-004  
 **Title:** Service API Vertical Slice  
 **Phase:** Phase 7 — API & Production ([roadmap](../maps/roadmap-index.md)); persistence part touches Phase 5  
-**Status:** PLANNED  
+**Status:** IN PROGRESS  
 **Authority:** proposal
 
-Not in `active.md`, not in `story-index.md`, no Missions created in MONOLITH, no finalize command run.
-Registered as a planning document (owner permission, API-004 registration task). Scope and acceptance
-criteria are proposals until the owner activates this Story. Activation does not depend on closing
-SEC-003 (owner decision D-11, parallel development), but implementation of packages that call
-`SupportAgent.run` waits for SEC-003 M04 integration (see Dependencies).
+Story не принималась и не финализирована; записи в `story-index.md` нет. Activation does not depend on closing
+SEC-003 (owner decision D-11).
+
+## Текущее состояние (2026-12-24, проверено по коду и Git)
+
+| Пакет | Состояние |
+| --- | --- |
+| M01 API Foundation | влит (`b33191b`, `c369cb9`): FastAPI, конфигурация, `/healthz`, `/readyz`, контракт ошибок, Demo Mode |
+| M02 Trusted Identity & Persistence | влит (INTEGRATION-GATE-01 `5afdf2d`; HTTP slice `18a0cfb`, `030c45d`): API-ключи, scopes, tenant из credential, PostgreSQL, тикеты и runs, идемпотентный `POST /v1/tickets`, `GET /v1/tickets/{id}` |
+| M03 Execution Integration | реализован в `HERMES-E2P03-06` (`aaf7501`, `0072922`): claim/fencing, polling-worker, интеграция capability, результат в БД, `answer` в GET. Только Demo Mode; `SupportOpsCapabilityFactory` там без классификатора |
+| M04 Vertical Slice Acceptance | **не проводилась**: приёмки Story нет |
+
+Известные разрывы пути сервиса (проверено по коду 2026-12-24):
+
+- нет готовой сборки HTTP-сервера с `/v1`: `create_app` с репозиторием ключей и `create_tickets_router` собирают только
+  тесты; точка запуска есть лишь у worker (`python -m hermes_demo.worker`);
+- `src/hermes_demo/assembly.py` создаёт `SupportOpsCapabilityFactory()` без `classifier_factory`: классификация,
+  fail-closed по её ошибке и policy-first ответ о возврате в пути worker не выполняются (есть только в библиотечном
+  `SupportAgent`); текст модели не фильтруется.
+
+Не сделано относительно scope ниже: Live Mode (сервис отклоняет `HERMES_DEMO_MODE=false` для worker), reclaim / retry
+зависших runs, приёмка по критериям. Чек-боксы критериев не отмечаются до приёмки. Названия пакетов в коде изменились:
+`supportops_service` → `hermes_service` (`4ab2e12`), интеграция идёт через `hermes_core` / `hermes_tenancy`, а не через
+прямой вызов `SupportAgent.run`. Эксплуатация worker: `docs/hermes/phase03/OPERATIONS-C2-EXECUTION-BRIDGE.md`.
+
+Разделы ниже — исходное предложение scope (historical wording).
 
 Design source: [`docs/design/api-003-product-track.md`](../../../docs/design/api-003-product-track.md)
 (its working-package numbering WP-1…WP-9 is separate from this Story's Missions; mapping in §16 of that document).
@@ -82,7 +103,7 @@ there is no automatic Story↔Mission link. Mission records are created with `mo
 - Compliance (GDPR, DPA, LLM-provider retention) blocks a real launch, not development.
 
 ## Evidence Requirements
-None exist yet. Before the Story can be considered for finalization:
+Тесты есть (`tests/service/`, `tests/db/`, `tests/integration/`), Evidence приёмки Story не записывалась. Before the Story can be considered for finalization:
 - HTTP-level integration tests (tenant isolation, idempotency, safe errors, concurrent claim).
 - Evidence that the suite runs offline in Demo Mode.
 - Demo documentation with a reproducible scenario on synthetic data.

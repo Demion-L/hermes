@@ -28,7 +28,7 @@ Run the dataset automatically, score behavior, and report regressions between ve
 6. Regression reporting.
 
 ## Out of Scope
-- Dataset creation (EVAL-001).
+- Dataset creation (EVAL-004).
 - CI/CD integration unless the owner adds it.
 
 ## Acceptance Criteria (proposed)
@@ -51,7 +51,7 @@ alpha.3 has no automatic Story↔Mission link.
 | EVAL002-M04 | Regression Reporting | compare runs across versions |
 
 ## Dependencies
-- [SUPPORTOPS-EVAL-001](SUPPORTOPS-EVAL-001.md) — dataset and expected behavior.
+- [SUPPORTOPS-EVAL-004](SUPPORTOPS-EVAL-004.md) — dataset and expected behavior (ранее под ID EVAL-001).
 - [SUPPORTOPS-STATE-001](SUPPORTOPS-STATE-001.md) — stored traces make results comparable across versions (soft dependency).
 
 ## Risks / Open Questions

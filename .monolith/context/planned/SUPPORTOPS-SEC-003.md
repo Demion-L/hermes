@@ -6,8 +6,11 @@ authority: proposal
 
 # SUPPORTOPS-SEC-003 — Object-Level Authorization & Response Fail-Closed
 
-**Status: ACTIVE (not finalized).** Activated by owner approval; recorded in `active.md`
-(`## Current Story`). Not in `story-index.md`, no finalize command run. Phase: 3 — Safety & Policy.
+**Status:** COMPLETED — финализирована 2026-11-15
+(`.monolith/memory/working/phases/phase-3/stories/story-supportops-sec-003-finalization.md`). Phase: 3 — Safety & Policy.
+
+Ниже — исходный planning-документ в редакции на момент активации (scope, открытые вопросы, чек-боксы не переписывались);
+решения по открытым вопросам — в `SUPPORTOPS-SEC-003-security-architecture.md`, итог — `docs/security/sec003-final-handoff.md`.
 
 ## Objective
 Make every tool that returns customer/order data verify that the object belongs to the trusted

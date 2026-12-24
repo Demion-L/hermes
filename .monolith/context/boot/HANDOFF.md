@@ -8,60 +8,47 @@ authority: authoritative
 
 # Session Handoff
 
-Transfer capsule for the next AI session.
-
-Update this file at the end of each work session before closing.
+Transfer capsule for the next AI session. Состояние на 2026-12-24.
 
 ---
 
 ## Active Story
 
-SUPPORTOPS-SEC-003 (activated by owner approval; not finalized). Current Mission: SEC003-M01 (analysis only).
+Нет. Активной фазы нет (`context/maps/roadmap-index.md`).
 
 ---
 
 ## Objective
 
-SUPPORTOPS-MONOLITH-001 (integration task, not a story): connect MONOLITH 0.1.0-alpha.2 and
-reconstruct project context without faking history.
+HERMES-GOV-001 — восстановление документации и governance (без изменения бизнес-кода, без Phase 04).
+Задание и замороженные идентификаторы: `docs/hermes/gov-001/04-EXECUTION-BRIEF.md`.
 
 ---
 
-## Completed This Session
+## Current State
 
-- Roadmap (7 phases) written in `context/maps/roadmap-index.md`.
-- Retrospective summaries for Phases 1–3 and Todo.md mapping in `context/retrospective/`.
-- SEC-003 scope/acceptance draft in `context/planned/SUPPORTOPS-SEC-003.md`.
-- No finalize, no execution-history entries, no mission checkpoints, no commits.
+- Фазы Epoch II E2-00…E2-03 завершены; E2-04…E2-10 — PLANNED.
+- Путь сервиса неполон: нет готовой сборки HTTP-сервера с `/v1`; worker собирает SupportOps без классификатора
+  (`context/planned/SUPPORTOPS-API-004.md`).
+- Открытые Stories Epoch I: API-004 (IN PROGRESS), EVAL-001 (IN PROGRESS), SEC-004 и остальные — PLANNED.
+- Ретроактивная финализация 15 Stories `HERMES-E2P02-01…07`, `E2P03-01…08` подготовлена:
+  `docs/hermes/gov-001/campaign/README.md`. `apply` — только после утверждения digest владельцем. Выполнена ли она —
+  проверять по `memory/working/story-index.md`.
+- Планы: `context/planned/`. Решения и отчёты операции: `docs/hermes/gov-001/`.
 
 ---
 
 ## Constraints
 
-- Retrospective records are not finalized stories; never present them as such.
-- During the Historical Bootstrap, `Todo.md` and the Python application were not modified. However, uncommitted changes to these files already existed in the working tree before the migration began; they were preserved unmodified.
-- At the time of the Historical Bootstrap, POLICY-001/002/003 and related work were not yet committed (they sat in the working tree). They were later committed as part of the combined checkpoint commit `b5f866c` (Classification, Authorization, Refund Policy). That commit is not a separate historical commit per POLICY task, and a Git commit is not a native MONOLITH finalization.
-
----
-
-## Story Backlog (SUPPORTOPS-BACKLOG-001)
-
-14 Stories in Phases 3–7 are registered as planning documents in `context/planned/`
-(index: "Story Backlog" in `context/maps/roadmap-index.md`). All are proposals: none is active,
-no Missions were created, nothing is finalized. Todo.md links to the backlog; its checkboxes are unchanged.
+- Не выполнять `monolith state adopt` на старых `.monolith/state.json`: он заменяет общий state меньшим набором
+  (`docs/hermes/gov-001/03-RECOVERY-PLAN.md` §3). Общий state — `<git-common-dir>/monolith/state.json`.
+- `campaign apply` и push — только с разрешения владельца.
+- Ретроактивные записи не выдавать за историю разработки: Missions и checkpoints для Phase 02/03 тогда не велись.
+- Phase 04 не начинать без решения владельца.
 
 ---
 
 ## Next Step
 
-Owner decides: (1) review the Story Backlog documents and commit them, (2) answer the open questions in
-`context/planned/SUPPORTOPS-SEC-003.md`, (3) approve activation of SEC-003 (or another Story).
-The bootstrap documentation is already committed (`2f382d1`); Phase 3 code is in `b5f866c`.
-
----
-
-## Files in Flight
-
-Uncommitted documentation from SUPPORTOPS-BACKLOG-001: 13 new files in `context/planned/`,
-edits to `SUPPORTOPS-SEC-003.md`, `roadmap-index.md`, `retrospective/todo-md-mapping.md` (historical note),
-this file and `Todo.md` (BACKLOG-002 also touched EVAL-003 wording). Application code is committed.
+Интеграция результатов HERMES-GOV-001, затем campaign plan и утверждение digest владельцем. Текущие Missions —
+`monolith mission list`.

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-E2P02-02",
+    "title": "Capability Contracts",
+    "phase": "phase-e2-02",
+    "phaseHeading": "Phase E2-02 — Modular Execution Core",
+    "slug": "story-hermes-e2p02-02",
+    "date": "2026-12-24"
+  },
+  "expectedCurrentStory": "none",
+  "work": {
+    "objective": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nМинимальные контракты Capability/ToolSpec/PreStep/FinalComposer/AgentProfile и conformance-набор G1–G8.",
+    "implementationSummary": "Контракты в `src/hermes_core/contracts.py` и `tools.py`, conformance- и immutability-тесты, заморозка контрактов v1 (тег `hermes-core-contracts-v1` на `52f3beb`).\n\nРазработка по датам Git: 2026-11-28. Коммиты:\n\n- `da81715` 2026-11-28 feat(E2-Phase02): hermes_core contracts, registry and parameterized runtime (E2P02-02/03/04)\n- `52f3beb` 2026-11-28 docs(E2-Phase02): contract freeze v1, handoff clarification, G8 immutability tests\n\nИсточники:\n\n- `.monolith/context/planned/HERMES-E2P02-02.md`\n- `docs/hermes/phase02/PHASE-02-PLAN.md`\n- `docs/hermes/phase02/PHASE-02-VALIDATION.md`\n\nСписок файлов ниже получен из перечисленных коммитов (без recordings и .monolith); общий commit может относиться к нескольким Stories.",
+    "filesChanged": [
+      "docs/hermes/phase02/HANDOFF-core-contracts.md",
+      "src/hermes_core/__init__.py",
+      "src/hermes_core/authorization.py",
+      "src/hermes_core/contracts.py",
+      "src/hermes_core/executor.py",
+      "src/hermes_core/registry.py",
+      "src/hermes_core/runtime.py",
+      "src/hermes_core/tools.py",
+      "src/hermes_core/trace.py",
+      "src/hermes_core/tracing.py",
+      "src/supportops_agent/models.py",
+      "src/supportops_agent/runtime/agent.py (позже удалён или перенесён)",
+      "src/supportops_agent/runtime/agent_state.py (позже удалён или перенесён)",
+      "src/supportops_agent/runtime/run_manager.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/authorization.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/definitions.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/executor.py (позже удалён или перенесён)",
+      "tests/hermes_core/core_toy_domain.py",
+      "tests/hermes_core/test_core_conformance.py",
+      "tests/hermes_core/test_core_registry.py",
+      "tests/test_core_coupling_baseline.py",
+      "tests/test_core_independence.py",
+      "tests/hermes_core/test_core_immutability.py"
+    ],
+    "tests": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nПроверка текущей ревизии `__HEAD__` (monolith evidence run): integrity `__EVD_INTEGRITY__` — `__CMD_INTEGRITY__`; governance `__EVD_GOVERNANCE__` — `__CMD_GOVERNANCE__`. Это подтверждает состояние кода на этой ревизии, а не прошлые прогоны.\n\nКритерии приёмки и чем они проверяются сейчас:\n\n- Контракты утверждены владельцем — основание — отметка в planning-документе, тег v1 и D10; отдельной записи об утверждении нет.\n- Типы неизменяемы; сборочные проверки описаны — tests/hermes_core/test_core_immutability.py.\n- Conformance-набор и negative-набор враждебной capability — tests/hermes_core/test_core_conformance.py, tests/property_maintenance/test_hostile_capability.py.\n\nПриёмка: статус COMPLETED проставлен в planning-документе commit `6828502` (Phase 02 closure), фаза опубликована в `origin/main`. Отдельной записи о приёмке владельцем именно этой Story в репозитории нет.",
+    "keyDecisions": "Права только из профиля владельца приложения; capability не получает ExecutionContext и policy (G8). Защита — от ошибок и LLM, не от злонамеренного Python в доверенном процессе.",
+    "adrs": [],
+    "lessons": "Отложенные предложения к контрактам: docs/hermes/phase02/CONTRACT-PROPOSALS-v1.1.md (P3 реализован позже, в Phase 03)."
+  },
+  "summary": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Контракты в `src/hermes_core/contracts.py` и `tools.py`, conformance- и immutability-тесты, заморозка контрактов v1 (тег `hermes-core-contracts-v1` на `52f3beb`). Разработка по Git: 2026-11-28.",
+  "keyOutputs": [
+    "src/hermes_core/contracts.py",
+    "tests/hermes_core/test_core_conformance.py"
+  ],
+  "history": {
+    "phaseName": "E2-02 — Modular Execution Core",
+    "decision": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Минимальные контракты Capability/ToolSpec/PreStep/FinalComposer/AgentProfile и conformance-набор G1–G8.",
+    "build": "Проверено на ревизии __HEAD__: __EVD_INTEGRITY__ (integrity), __EVD_GOVERNANCE__ (governance)."
+  }
+}

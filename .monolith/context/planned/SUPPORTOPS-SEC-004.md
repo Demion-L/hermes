@@ -16,6 +16,14 @@ Not in `active.md`, not in `story-index.md`, no Missions created, no finalize co
 Registered by SUPPORTOPS-BACKLOG-001 as a planning document only. Scope and acceptance
 criteria are proposals until the owner activates this Story.
 
+## Покрытие в Epoch II (на 2026-12-24)
+
+Часть требований покрыта `HERMES-E2P03-07` (multi-tenant каталог атак, интегрированный набор и негативные контроли в
+`tests/security_eval/`): кросс-tenant доступ, подмена идентичности и полномочий, fail-closed, утечки в trace. Это не
+выполнение SEC-004: authority-claim каталог по IDEA-001, независимость решений gate от классификации как отдельный
+набор и поиск обходных путей по критериям этой Story не принимались; общий фильтр свободного текста LLM (отложен
+решением SEC-003 D1) не реализован.
+
 ## Purpose
 Prove, with negative security scenarios, that authority claims and classification output cannot change what the agent is permitted to do, and that protected operations cannot be reached by a side path.
 
@@ -27,7 +35,7 @@ Prove, with negative security scenarios, that authority claims and classificatio
 
 ## Out of Scope
 - Object-level authorization and classification fail-closed behavior (SEC-003; not duplicated here).
-- The general agent evaluation dataset and runner (EVAL-001, EVAL-002).
+- The general agent evaluation dataset and runner (EVAL-004, EVAL-002; harness — EVAL-001).
 - New authorization mechanisms; this Story verifies and hardens the existing boundary.
 
 ## Acceptance Criteria (proposed)
@@ -54,7 +62,7 @@ alpha.3 has no automatic Story↔Mission link.
 
 ## Risks / Open Questions
 - Overlap with SEC-003 acceptance criteria: boundary of ownership checks (SEC-003) versus claim/bypass scenarios (SEC-004) must be kept explicit.
-- Overlap with EVAL-001/EVAL-002: whether authority-claim scenarios also live in the evaluation dataset is an owner decision.
+- Overlap with EVAL-004/EVAL-002: whether authority-claim scenarios also live in the evaluation dataset is an owner decision.
 - Dataset-level evaluation needs a real model; tests in this Story must run offline.
 
 ## Evidence Requirements

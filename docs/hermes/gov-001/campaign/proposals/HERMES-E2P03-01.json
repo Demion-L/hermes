@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-E2P03-01",
+    "title": "Baseline & Tenancy Contracts",
+    "phase": "phase-e2-03",
+    "phaseHeading": "Phase E2-03 — Multi-Tenant Orchestration",
+    "slug": "story-hermes-e2p03-01",
+    "date": "2026-12-24"
+  },
+  "expectedCurrentStory": "none",
+  "work": {
+    "objective": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nКонтракты hermes_tenancy, ADR-001, P3 в ядре (v1.1), критерии T1–T12, общая baseline G0.",
+    "implementationSummary": "Пакет `src/hermes_tenancy/`, план и work packages Phase 03, критерии HX-1-MT; тег `hermes-tenancy-contracts-v1` на `354d095`.\n\nРазработка по датам Git: 2026-11-28. Коммиты:\n\n- `354d095` 2026-11-28 feat(E2P03-01): G0 contract freeze — tenancy contracts v1, core trace namespace (P3, v1.1), Phase 03 plan and work packages\n\nИсточники:\n\n- `.monolith/context/planned/HERMES-E2P03-01.md`\n- `docs/hermes/phase03/PHASE-03-PLAN.md`\n- `docs/hermes/phase03/PHASE-03-FINAL-EVIDENCE.md`\n- `docs/hermes/phase03/DECISIONS-D45-D51-CLOSURE.md`\n\nСписок файлов ниже получен из перечисленных коммитов (без recordings и .monolith); общий commit может относиться к нескольким Stories.",
+    "filesChanged": [
+      "docs/hermes/phase02/CONTRACT-PROPOSALS-v1.1.md",
+      "docs/hermes/phase03/ADR-001-tenancy-contracts.md",
+      "docs/hermes/phase03/HX1-MT-CRITERIA.md",
+      "docs/hermes/phase03/PHASE-03-PLAN.md",
+      "docs/hermes/phase03/WP-CLAUDE-2-service.md",
+      "docs/hermes/phase03/WP-CLAUDE-3-domain.md",
+      "src/hermes_core/registry.py",
+      "src/hermes_core/runtime.py",
+      "src/hermes_tenancy/__init__.py",
+      "src/hermes_tenancy/config.py",
+      "src/hermes_tenancy/contracts.py",
+      "src/hermes_tenancy/data.py",
+      "src/hermes_tenancy/errors.py",
+      "src/hermes_tenancy/trusted.py",
+      "tests/hermes_core/test_core_trace_namespace.py",
+      "tests/tenancy/__init__.py",
+      "tests/tenancy/hx1_criteria.py",
+      "tests/tenancy/test_hx1_skeleton.py",
+      "tests/tenancy/test_tenancy_layering.py",
+      "tests/tenancy/test_tenant_config.py",
+      "tests/tenancy/test_trusted_and_data.py",
+      "tests/test_core_independence.py"
+    ],
+    "tests": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nПроверка текущей ревизии `__HEAD__` (monolith evidence run): integrity `__EVD_INTEGRITY__` — `__CMD_INTEGRITY__`; governance `__EVD_GOVERNANCE__` — `__CMD_GOVERNANCE__`. Это подтверждает состояние кода на этой ревизии, а не прошлые прогоны.\n\nКритерии приёмки и чем они проверяются сейчас:\n\n- Типы и ADR в docs/, тег hermes-tenancy-contracts-v1 — docs/hermes/phase03/ADR-001-tenancy-contracts.md (при интеграции HERMES-GOV-001 переносится в docs/adr); тег присутствует.\n- Каркас тестов T1–T12 collect-only (xfail) — историческое состояние G0; позже xfail заменены исполняемыми проверками (`8b0bbd6`), tests/tenancy/test_hx1_skeleton.py.\n\nПриёмка: владелец принял результат Phase 03 целиком (D45, `docs/hermes/phase03/DECISIONS-D45-D51-CLOSURE.md`; статусы Stories — D48, commit `61d4504`). Отдельной записи о приёмке именно этой Story в репозитории нет.",
+    "keyDecisions": "Решения D1–D12: профили без combined, аддитивный P3, RLS отложен, application-level изоляция.",
+    "adrs": [],
+    "lessons": "Контракты заморожены до параллельной реализации."
+  },
+  "summary": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Пакет `src/hermes_tenancy/`, план и work packages Phase 03, критерии HX-1-MT; тег `hermes-tenancy-contracts-v1` на `354d095`. Разработка по Git: 2026-11-28.",
+  "keyOutputs": [
+    "src/hermes_tenancy/contracts.py",
+    "docs/hermes/phase03/PHASE-03-PLAN.md"
+  ],
+  "history": {
+    "phaseName": "E2-03 — Multi-Tenant Orchestration",
+    "decision": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Контракты hermes_tenancy, ADR-001, P3 в ядре (v1.1), критерии T1–T12, общая baseline G0.",
+    "build": "Проверено на ревизии __HEAD__: __EVD_INTEGRITY__ (integrity), __EVD_GOVERNANCE__ (governance)."
+  }
+}

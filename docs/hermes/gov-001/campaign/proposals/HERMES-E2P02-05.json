@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-E2P02-05",
+    "title": "SupportOps Capability Extraction",
+    "phase": "phase-e2-02",
+    "phaseHeading": "Phase E2-02 — Modular Execution Core",
+    "slug": "story-hermes-e2p02-05",
+    "date": "2026-12-24"
+  },
+  "expectedCurrentStory": "none",
+  "work": {
+    "objective": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nОформить домен SupportOps как Capability; ядро не импортирует домен.",
+    "implementationSummary": "Характеризационные тесты и граница извлечения, затем пакет `src/hermes_capabilities/supportops/`; слияние `ed3bf6a`.\n\nРазработка по датам Git: 2026-11-28. Коммиты:\n\n- `28c6ecf` 2026-11-28 test(E2P02-05): characterize domain models; document SupportOps extraction boundary\n- `b700b0c` 2026-11-28 refactor(E2P02-05): extract SupportOps into hermes_capabilities.supportops\n\nИсточники:\n\n- `.monolith/context/planned/HERMES-E2P02-05.md`\n- `docs/hermes/phase02/PHASE-02-PLAN.md`\n- `docs/hermes/phase02/PHASE-02-VALIDATION.md`\n\nСписок файлов ниже получен из перечисленных коммитов (без recordings и .monolith); общий commit может относиться к нескольким Stories.",
+    "filesChanged": [
+      "docs/hermes/phase02/E2P02-05-extraction-boundary.md",
+      "tests/test_domain_models_characterization.py",
+      "docs/hermes/phase02/E2P02-05-migration-handoff-claude3.md",
+      "run_agent.py",
+      "src/hermes_capabilities/__init__.py",
+      "src/hermes_capabilities/supportops/__init__.py",
+      "src/hermes_capabilities/supportops/agent.py",
+      "src/hermes_capabilities/supportops/agent_state.py",
+      "src/hermes_capabilities/supportops/authorization.py",
+      "src/hermes_capabilities/supportops/capability.py",
+      "src/hermes_capabilities/supportops/executor.py",
+      "src/hermes_capabilities/supportops/run_manager.py",
+      "src/hermes_capabilities/supportops/tools.py",
+      "src/supportops_agent/runtime/agent.py (позже удалён или перенесён)",
+      "src/supportops_agent/runtime/agent_state.py (позже удалён или перенесён)",
+      "src/supportops_agent/runtime/run_manager.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/authorization.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/definitions.py (позже удалён или перенесён)",
+      "src/supportops_agent/tools/executor.py (позже удалён или перенесён)",
+      "tests/test_agent.py",
+      "tests/test_agent_concurrency.py",
+      "tests/test_authorization.py",
+      "tests/test_business_tools.py",
+      "tests/test_classification.py",
+      "tests/test_classification_fail_closed.py",
+      "tests/test_core_coupling_baseline.py",
+      "tests/test_core_independence.py",
+      "tests/test_exception_sanitization.py",
+      "tests/test_integration.py",
+      "tests/test_object_authorization.py",
+      "tests/test_policy_consolidation.py",
+      "tests/test_refund_evaluation.py",
+      "tests/test_run_manager.py",
+      "tests/test_sec003_regression.py",
+      "tests/test_stale_trusted_context.py",
+      "tests/test_tool_executor.py",
+      "tests/test_trace_metadata_only.py",
+      "tests/test_trusted_ticket_binding.py"
+    ],
+    "tests": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nПроверка текущей ревизии `__HEAD__` (monolith evidence run): integrity `__EVD_INTEGRITY__` — `__CMD_INTEGRITY__`; governance `__EVD_GOVERNANCE__` — `__CMD_GOVERNANCE__`. Это подтверждает состояние кода на этой ревизии, а не прошлые прогоны.\n\nКритерии приёмки и чем они проверяются сейчас:\n\n- Ratchet 01: доменные импорты core-файлов = 0 — tests/test_core_coupling_baseline.py, tests/test_core_independence.py.\n- Поведение SupportOps и security-тесты не изменены — security-тесты входят в полный прогон; неизменность ожиданий на момент извлечения — историческое утверждение.\n- Доменные тесты проходят без изменения ожиданий — заявлено в docs/hermes/phase02/PHASE-02-VALIDATION.md (структурная миграция импортов); сейчас проверяется только прохождение.\n\nПриёмка: статус COMPLETED проставлен в planning-документе commit `6828502` (Phase 02 closure), фаза опубликована в `origin/main`. Отдельной записи о приёмке владельцем именно этой Story в репозитории нет.",
+    "keyDecisions": "Композиция домена и ядра — только через composition roots.",
+    "adrs": [],
+    "lessons": "Часть модулей supportops_agent перенесена или удалена; тесты мигрированы структурно."
+  },
+  "summary": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Характеризационные тесты и граница извлечения, затем пакет `src/hermes_capabilities/supportops/`; слияние `ed3bf6a`. Разработка по Git: 2026-11-28.",
+  "keyOutputs": [
+    "src/hermes_capabilities/supportops/",
+    "docs/hermes/phase02/E2P02-05-extraction-boundary.md"
+  ],
+  "history": {
+    "phaseName": "E2-02 — Modular Execution Core",
+    "decision": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Оформить домен SupportOps как Capability; ядро не импортирует домен.",
+    "build": "Проверено на ревизии __HEAD__: __EVD_INTEGRITY__ (integrity), __EVD_GOVERNANCE__ (governance)."
+  }
+}

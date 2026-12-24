@@ -7,7 +7,7 @@
   },
   "monolithRoot": ".monolith",
   "contextGateway": {
-    "adrDirs": []
+    "adrDirs": ["docs/adr"]
   },
   "finalizationProtocol": "finalize-story",
   "gates": {

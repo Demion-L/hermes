@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "campaign": {
+    "id": "HERMES-GOV-001-RETRO",
+    "title": "Retroactive finalization of HERMES Phase E2-02 and E2-03 Stories"
+  },
+  "stories": [
+    {
+      "proposalFile": "proposals/HERMES-E2P02-01.json"
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-02.json",
+      "dependsOn": [
+        "HERMES-E2P02-01"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-03.json",
+      "dependsOn": [
+        "HERMES-E2P02-02"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-04.json",
+      "dependsOn": [
+        "HERMES-E2P02-03"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-05.json",
+      "dependsOn": [
+        "HERMES-E2P02-02",
+        "HERMES-E2P02-03",
+        "HERMES-E2P02-04"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-06.json",
+      "dependsOn": [
+        "HERMES-E2P02-02",
+        "HERMES-E2P02-03",
+        "HERMES-E2P02-04"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P02-07.json",
+      "dependsOn": [
+        "HERMES-E2P02-04",
+        "HERMES-E2P02-05",
+        "HERMES-E2P02-06"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-01.json"
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-02.json",
+      "dependsOn": [
+        "HERMES-E2P03-01"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-03.json",
+      "dependsOn": [
+        "HERMES-E2P03-01"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-05.json",
+      "dependsOn": [
+        "HERMES-E2P03-01"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-04.json",
+      "dependsOn": [
+        "HERMES-E2P03-01",
+        "HERMES-E2P03-02",
+        "HERMES-E2P03-03",
+        "HERMES-E2P03-05"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-06.json",
+      "dependsOn": [
+        "HERMES-E2P03-01",
+        "HERMES-E2P03-03",
+        "HERMES-E2P03-04"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-07.json",
+      "dependsOn": [
+        "HERMES-E2P03-01",
+        "HERMES-E2P03-05",
+        "HERMES-E2P03-06"
+      ]
+    },
+    {
+      "proposalFile": "proposals/HERMES-E2P03-08.json",
+      "dependsOn": [
+        "HERMES-E2P03-04",
+        "HERMES-E2P03-06",
+        "HERMES-E2P03-07"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "integrity",
+      "ids": [
+        "__EVD_INTEGRITY__"
+      ],
+      "covers": [
+        "HERMES-E2P02-01",
+        "HERMES-E2P02-02",
+        "HERMES-E2P02-03",
+        "HERMES-E2P02-04",
+        "HERMES-E2P02-05",
+        "HERMES-E2P02-06",
+        "HERMES-E2P02-07",
+        "HERMES-E2P03-01",
+        "HERMES-E2P03-02",
+        "HERMES-E2P03-03",
+        "HERMES-E2P03-05",
+        "HERMES-E2P03-04",
+        "HERMES-E2P03-06",
+        "HERMES-E2P03-07",
+        "HERMES-E2P03-08"
+      ]
+    },
+    {
+      "kind": "governance",
+      "ids": [
+        "__EVD_GOVERNANCE__"
+      ],
+      "covers": [
+        "HERMES-E2P02-01",
+        "HERMES-E2P02-02",
+        "HERMES-E2P02-03",
+        "HERMES-E2P02-04",
+        "HERMES-E2P02-05",
+        "HERMES-E2P02-06",
+        "HERMES-E2P02-07",
+        "HERMES-E2P03-01",
+        "HERMES-E2P03-02",
+        "HERMES-E2P03-03",
+        "HERMES-E2P03-05",
+        "HERMES-E2P03-04",
+        "HERMES-E2P03-06",
+        "HERMES-E2P03-07",
+        "HERMES-E2P03-08"
+      ]
+    }
+  ]
+}
