@@ -13,7 +13,7 @@
 | Нет импорта service-слоя из capability | вне сканера | `test_agent_core_does_not_import_service_layer` | 008-S1 | SURVIVED (\*) | KILLED |
 | Числа окна возврата только в политике | 9 перенесённых файлов не сканировались | `test_only_policy_engine_holds_refund_day_limits` | 008-P1, P3 | SURVIVED | KILLED |
 | Освобождён один файл политики | исключение по имени `policy.py` | тот же | 008-P2 | SURVIVED | KILLED |
-| Правило возврата не переписано и не переконфигурировано вне политики | раньше проверялись только литералы (усиление) | тот же | 008-P4, P5 | SURVIVED | KILLED |
+| Правило возврата не переписано и не переконфигурировано вне политики (только перечисленные прямые формы, см. «После review») | раньше проверялись только литералы (усиление) | тот же | 008-P4, P5 | SURVIVED | KILLED |
 
 (\*) Свойство не было без защиты во всём наборе: его ловят
 `test_core_coupling_baseline.py::test_domain_layer_does_not_depend_on_the_capability_package` (L6) и
@@ -52,3 +52,14 @@
   переложенная в другую переменную.
 - Стражи политики сканируют `supportops_agent` и `hermes_capabilities/supportops`; `hermes_demo`, `hermes_tenancy`,
   `hermes_service`, `run_agent.py`, `evaluation` не сканируются.
+
+## После review (MIS-0014)
+
+Усилено по F2, N2, N3 (мутанты `R-F2*`, `R-N2`, `R-N3` в `mutants_review.py`): запись в `.config`,
+`setattr(..., 'config', ...)`, псевдоним `Engine = RefundPolicyEngine`, имена полей политики строками,
+русское «календарных дней», `import_module(name=...)`.
+
+Страж статический и ловит только эти формы. Остаются обходы: сравнение через локальную переменную,
+`timedelta(weeks=6)`, `from importlib import import_module as im`, прочие динамические конструкции.
+Возможны ложные срабатывания (N1): `30.0`, `45` или сравнение `days_since_delivery <= 1` в легитимном коде
+домена или capability сделают тест красным; тогда исключение добавляется осознанно.

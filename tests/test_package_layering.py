@@ -94,9 +94,9 @@ def _targets(source: str) -> tuple[set[str], list[str]]:
                 targets.update(n.module if _unit(n.module) else f"{n.module}.{a.name}" for a in n.names)
         elif isinstance(n, ast.Import):
             targets.update(a.name for a in n.names)
-        elif isinstance(n, ast.Call) and n.args:
+        elif isinstance(n, ast.Call) and (n.args or n.keywords):
             name = getattr(n.func, "attr", getattr(n.func, "id", ""))
-            arg = n.args[0]
+            arg = n.args[0] if n.args else next((k.value for k in n.keywords if k.arg == "name"), None)
             if name in {"import_module", "__import__"} and isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                 if arg.value.startswith("."):
                     relative.append(arg.value)
@@ -178,6 +178,7 @@ def test_negative_controls_the_layer_detector():
         f"def f():\n    from {_CAP} import agent as a",
         f"import importlib\nimportlib.import_module('{_CAP}.agent')",
         f"__import__('{_CAP}.agent')",
+        f"import importlib\nimportlib.import_module(name='{_CAP}.agent')",
     ):
         assert layer_violations(executor, source) == [f"{executor} -> {agent}"], source
     for source in ("from . import agent", "from .agent import SupportAgent", f"from {_CAP} import *",

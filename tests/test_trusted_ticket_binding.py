@@ -52,6 +52,27 @@ class CasesSpy(dict):
         self.accessed.append("contains")
         return super().__contains__(k)
 
+    # Чтение всей таблицы (так читает ``cases_snapshot``/``snapshot`` стора).
+    def items(self):
+        self.accessed.append("items")
+        return super().items()
+
+    def values(self):
+        self.accessed.append("values")
+        return super().values()
+
+    def keys(self):
+        self.accessed.append("keys")
+        return super().keys()
+
+    def __iter__(self):
+        self.accessed.append("iter")
+        return super().__iter__()
+
+    def __len__(self):
+        self.accessed.append("len")
+        return super().__len__()
+
 
 STORE = SupportStore()
 
@@ -367,6 +388,15 @@ def test_spy_observes_the_executor_store(spy):
 
     assert execute().output["outcome"] == "created"
     assert "setitem" in spy.accessed
+
+
+def test_spy_observes_whole_table_reads(spy):
+    """Control: reads through the public store API are recorded too."""
+
+    for read in (STORE.cases_snapshot, STORE.snapshot):
+        spy.accessed.clear()
+        read()
+        assert spy.accessed, read.__name__
 
 
 # ---- F7-T9: full agent path --------------------------------------------------

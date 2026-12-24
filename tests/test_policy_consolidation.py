@@ -151,7 +151,7 @@ def test_legacy_30_day_logic_is_gone():
 # Единственный источник правил возврата: освобождён по точному пути, а не по имени policy.py.
 CANONICAL_POLICY = "supportops_agent/business/policy.py"
 _POLICY_ONLY = {"RefundPolicyConfig", "standard_window_days", "grace_period_days"}
-_DAY_LIMIT_TEXT = re.compile(r"(?<![\w-])(30|40|45)[\s-]*(calendar[\s-]+)?(day|дн|дней)", re.IGNORECASE)
+_DAY_LIMIT_TEXT = re.compile(r"(?<![\w-])(30|40|45)[\s-]*(calendar[\s-]+|календарн\w*[\s-]+)?(day|дн|дней)", re.IGNORECASE)
 
 
 def _ident(node) -> str:
@@ -172,6 +172,12 @@ def refund_policy_violations(source: str) -> list[str]:
                 found.append(f"day-limit constant {v}")
             elif isinstance(v, str) and _DAY_LIMIT_TEXT.search(v):
                 found.append(f"day-limit text {_DAY_LIMIT_TEXT.search(v)[0]!r}")
+            elif isinstance(v, str) and v in _POLICY_ONLY:
+                found.append(f"policy-only name as string {v}")
+        elif isinstance(n, ast.Attribute) and n.attr == "config" and isinstance(n.ctx, ast.Store):
+            found.append("assignment to .config")
+        elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and _ident(n.value) == "RefundPolicyEngine":
+            found.append("RefundPolicyEngine aliased")
         elif isinstance(n, (ast.Name, ast.Attribute)) and _ident(n) in _POLICY_ONLY:
             found.append(f"policy-only name {_ident(n)}")
         elif isinstance(n, ast.keyword) and n.arg in _POLICY_ONLY:
@@ -188,6 +194,10 @@ def refund_policy_violations(source: str) -> list[str]:
         elif isinstance(n, ast.Call):
             if _ident(n.func) == "PolicyDecision":
                 found.append("PolicyDecision constructed outside the policy")
+            elif _ident(n.func) == "setattr" and any(
+                isinstance(a, ast.Constant) and a.value == "config" for a in n.args[1:2]
+            ):
+                found.append("setattr of config")
             elif _ident(n.func) == "RefundPolicyEngine" and (n.args or n.keywords):
                 found.append("RefundPolicyEngine reconfigured")
         elif isinstance(n, ast.Compare) and any(isinstance(op, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for op in n.ops):
@@ -223,6 +233,8 @@ def test_negative_controls_the_refund_policy_detector():
         "from supportops_agent.business.policy import PolicyDecision as P",
         "class RefundPolicyEngine: pass", "class Lenient(RefundPolicyEngine): pass",
         "PolicyDecision(decision='allow')", "RefundPolicyEngine(cfg)",
+        "engine.config = other", "setattr(engine, 'config', other)", "Engine = RefundPolicyEngine",
+        "u = {'standard_window_days': 90}", "TEXT = 'в течение 40 календарных дней'",
         "ok = decision.days_since_delivery <= limit", "n = (today - order.delivered_at).days",
     ):
         assert refund_policy_violations(bad), bad

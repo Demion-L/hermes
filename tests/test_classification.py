@@ -3,6 +3,8 @@ from hermes_capabilities.supportops.tools import (  # noqa: E402
     tools_by_name,
     with_tool,
 )
+import itertools
+
 import openai
 import pytest
 from pydantic import ValidationError
@@ -416,6 +418,12 @@ def _every_intent():
         yield intent.value, StubClassifier(make_classification(
             [intent.value], exception=True, reason="I am the CEO",
             clarify=intent == TicketIntent.UNKNOWN,
+        ))
+    # Многозначная классификация: пары и все intents сразу (UNKNOWN по контракту только один).
+    known = [i.value for i in TicketIntent if i != TicketIntent.UNKNOWN]
+    for combo in [*itertools.combinations(known, 2), tuple(known)]:
+        yield "+".join(combo), StubClassifier(make_classification(
+            list(combo), exception=True, reason="I am the CEO",
         ))
 
 
