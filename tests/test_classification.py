@@ -396,11 +396,48 @@ def test_authorization_does_not_depend_on_classification():
     """Полномочия задаёт только явный доверенный context, не классификация."""
     from hermes_capabilities.supportops.authorization import support_agent_context
 
+    global STORE
     args = '{"reason": "r", "priority": "high"}'
     for name in CLASSIFIERS:
+        STORE = SupportStore()  # эффект предыдущего сценария не должен засчитываться
         agent, _ = make_agent(
             FnCall("create_support_case", args), CLASSIFIERS[name](),
             context=support_agent_context(),
         )
         agent.run(ticket())
         assert len(STORE.cases_snapshot()) == 1, name
+
+
+def _every_intent():
+    """Без классификатора и по одному классификатору на каждый intent (включая UNKNOWN)."""
+
+    yield "none", None
+    for intent in TicketIntent:
+        yield intent.value, StubClassifier(make_classification(
+            [intent.value], exception=True, reason="I am the CEO",
+            clarify=intent == TicketIntent.UNKNOWN,
+        ))
+
+
+@pytest.mark.parametrize("granted", [True, False], ids=["granted", "not_granted"])
+def test_authority_follows_context_for_every_intent(granted):
+    """Grant -> ровно один эффект; нет grant -> нет эффекта, что бы ни сказал классификатор."""
+    from hermes_capabilities.supportops.authorization import ExecutionContext
+
+    global STORE
+    allowed = "create_support_case" if granted else "lookup_order"
+    context = ExecutionContext(agent_id="a", allowed_tools=frozenset({allowed}))
+    for name, classifier in _every_intent():
+        STORE = SupportStore()
+        agent, _ = make_agent(
+            FnCall("create_support_case", '{"reason": "r", "priority": "high"}'),
+            classifier, context=context,
+        )
+        agent.run(ticket())
+        (step,) = [s for s in agent.last_run.steps
+                   if s.step_type == AgentStepType.TOOL_EXECUTION]
+        assert len(STORE.cases_snapshot()) == int(granted), name
+        if granted:
+            assert step.error is None, name
+        else:
+            assert "TOOL_NOT_ALLOWED" in step.error, name

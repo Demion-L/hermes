@@ -97,12 +97,21 @@ def ticket(order_id="order_008", customer="customer_001", message="Please refund
     return SupportTicket(ticket_id="t1", customer_id=customer, message=message, order_id=order_id)
 
 
-ROSTORE = SupportStore()  # read-only (evaluation never writes)
+STORE = SupportStore()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_store():
+    """One new store per test, shared by the evaluator, the agent and ``state()``: a write by the
+    code under test is visible, and nothing left by an earlier test can hide it."""
+
+    global STORE
+    STORE = SupportStore()
 
 
 def evaluator(today=TODAY, provider=None, engine=None):
     return RefundEvaluationOrchestrator(
-        provider or VerifiedRefundFactsProvider(ROSTORE), engine or RefundPolicyEngine(), today
+        provider or VerifiedRefundFactsProvider(STORE), engine or RefundPolicyEngine(), today
     )
 
 
@@ -111,13 +120,14 @@ def run(t, client=None, ev="default", c=None):
     agent = SupportAgent(
         client, StubClassifier(c or cls()), context=support_agent_context(),
         refund_evaluator=evaluator() if ev == "default" else ev,
+        store=STORE,
     )
     answer = agent.run(t)
     return agent, client, answer
 
 
 def state():
-    return ROSTORE.snapshot()
+    return STORE.snapshot()
 
 
 def tool_run(name, trusted=None, **args):
@@ -152,9 +162,9 @@ def test_only_policy_engine_holds_refund_day_limits():
 @pytest.mark.parametrize("days", [0, 39, 40, 41, 45, 46, 69])
 def test_tool_matches_engine_for_same_facts_and_date(days):
     today = ORDER_008_DELIVERED + timedelta(days=days)
-    facts = VerifiedRefundFactsProvider(ROSTORE).get_refund_facts("order_008")
+    facts = VerifiedRefundFactsProvider(STORE).get_refund_facts("order_008")
     expected = RefundPolicyEngine().evaluate(facts=facts, today=today)
-    out = check_refund_eligibility(ROSTORE, "order_008", trusted_customer_id="customer_001", today=today)
+    out = check_refund_eligibility(STORE, "order_008", trusted_customer_id="customer_001", today=today)
     assert out["decision"] == expected.decision.value
     assert out["reason_code"] == expected.reason_code
     assert out["policy_version"] == expected.policy_version
@@ -164,7 +174,7 @@ def test_tool_matches_engine_for_same_facts_and_date(days):
 def test_boundaries_40_41_45_46():
     got = {
         d: check_refund_eligibility(
-            ROSTORE, "order_008", trusted_customer_id="customer_001",
+            STORE, "order_008", trusted_customer_id="customer_001",
             today=ORDER_008_DELIVERED + timedelta(days=d))["decision"]
         for d in (40, 41, 45, 46)
     }
@@ -173,7 +183,7 @@ def test_boundaries_40_41_45_46():
 
 def test_tool_and_orchestrator_agree_for_every_order():
     for oid, order in mock_data.seed_orders().items():
-        via_tool = check_refund_eligibility(ROSTORE, oid, trusted_customer_id=order.customer_id)
+        via_tool = check_refund_eligibility(STORE, oid, trusted_customer_id=order.customer_id)
         via_orch = evaluator().evaluate_order(oid, order.customer_id)
         assert via_tool["decision"] == via_orch.decision.decision.value
 
@@ -185,10 +195,10 @@ def test_invariant_same_inputs_same_decision():
 
 
 def test_tool_does_not_bypass_ownership():
-    out = check_refund_eligibility(ROSTORE, "order_002", trusted_customer_id="customer_001")
+    out = check_refund_eligibility(STORE, "order_002", trusted_customer_id="customer_001")
     assert out["outcome"] == "order_not_verified" and "decision" not in out
-    assert check_refund_eligibility(ROSTORE, "order_008") == {"outcome": "identity_verification_required"}
-    assert check_refund_eligibility(ROSTORE, "order_008", trusted_customer_id="") == {
+    assert check_refund_eligibility(STORE, "order_008") == {"outcome": "identity_verification_required"}
+    assert check_refund_eligibility(STORE, "order_008", trusted_customer_id="") == {
         "outcome": "identity_verification_required"}
 
 
@@ -197,7 +207,7 @@ def test_policy_failure_in_tool_never_allows(monkeypatch):
         def evaluate(self, facts, today): raise RuntimeError("SECRET")
 
     monkeypatch.setattr(refund_evaluation, "RefundPolicyEngine", Boom)
-    out = check_refund_eligibility(ROSTORE, "order_008", trusted_customer_id="customer_001")
+    out = check_refund_eligibility(STORE, "order_008", trusted_customer_id="customer_001")
     assert out["outcome"] == "policy_error" and "decision" not in out
     assert "SECRET" not in json.dumps(out)
 
@@ -302,7 +312,7 @@ def test_new_domain_fields_do_not_leak_through_lookup_order():
 
 
 def test_verified_facts_provider_still_reads_delivery_date():
-    assert VerifiedRefundFactsProvider(ROSTORE).get_refund_facts("order_001").delivered_at == date(2026, 7, 24)
+    assert VerifiedRefundFactsProvider(STORE).get_refund_facts("order_001").delivered_at == date(2026, 7, 24)
 
 
 # ---------- F4: ответ агента ----------
@@ -432,15 +442,18 @@ def test_policy_allow_does_not_grant_tool_authorization_or_execute():
 
 
 def test_exception_eligible_is_not_execution():
+    before = state()
     r = _grace_evaluator().evaluate_order("order_008", "customer_001")
     assert r.decision.decision == D.EXCEPTION_ELIGIBLE and r.authorizes_action is False
     assert mock_data.seed_orders()["order_008"].status.value == "delivered"
+    assert STORE.get_order("order_008").status.value == "delivered"  # стор, который читал evaluator
+    assert state() == before
 
 
 def test_evaluation_zero_side_effects_everywhere():
     before = state()
     for oid, o in mock_data.seed_orders().items():
-        check_refund_eligibility(ROSTORE, oid, trusted_customer_id=o.customer_id)
+        check_refund_eligibility(STORE, oid, trusted_customer_id=o.customer_id)
         evaluator().evaluate_order(oid, o.customer_id)
     run(ticket("order_001"))
     assert state() == before

@@ -13,8 +13,17 @@ from supportops_agent.models import OrderRecord, OrderStatus
 from supportops_agent.business.policy import VerifiedRefundFacts
 from supportops_agent.business.refund_facts import OrderNotFoundError, VerifiedRefundFactsProvider
 
-STORE = SupportStore()  # read-only use only (the provider never writes)
+STORE = SupportStore()
 provider = VerifiedRefundFactsProvider(STORE)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_store():
+    """A write left by an earlier test must not make ``before == after`` true by default."""
+
+    global STORE, provider
+    STORE = SupportStore()
+    provider = VerifiedRefundFactsProvider(STORE)
 
 
 def snapshot():
