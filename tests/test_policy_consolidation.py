@@ -10,6 +10,7 @@ import copy
 import importlib.util
 import inspect
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -137,16 +138,87 @@ def test_legacy_30_day_logic_is_gone():
         assert forbidden not in src, forbidden
 
 
+# Единственный источник правил возврата: освобождён по точному пути, а не по имени policy.py.
+CANONICAL_POLICY = "supportops_agent/business/policy.py"
+_POLICY_ONLY = {"RefundPolicyConfig", "standard_window_days", "grace_period_days"}
+_DAY_LIMIT_TEXT = re.compile(r"(?<![\w-])(30|40|45)[\s-]*(calendar[\s-]+)?(day|дн|дней)", re.IGNORECASE)
+
+
+def _ident(node) -> str:
+    return getattr(node, "id", getattr(node, "attr", ""))
+
+
+def refund_policy_violations(source: str) -> list[str]:
+    """Дублирование констант или правил возврата в модуле, который не является политикой."""
+
+    config = RefundPolicyEngine().config
+    standard = config.standard_window_days
+    limits = {30, 40, 45, standard, standard + config.grace_period_days}
+    found: list[str] = []
+    for n in ast.walk(ast.parse(source)):
+        if isinstance(n, ast.Constant):
+            v = n.value
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v in limits:
+                found.append(f"day-limit constant {v}")
+            elif isinstance(v, str) and _DAY_LIMIT_TEXT.search(v):
+                found.append(f"day-limit text {_DAY_LIMIT_TEXT.search(v)[0]!r}")
+        elif isinstance(n, (ast.Name, ast.Attribute)) and _ident(n) in _POLICY_ONLY:
+            found.append(f"policy-only name {_ident(n)}")
+        elif isinstance(n, ast.keyword) and n.arg in _POLICY_ONLY:
+            found.append(f"policy-only name {n.arg}")
+        elif isinstance(n, ast.alias):
+            name = n.name.split(".")[-1]
+            if name in _POLICY_ONLY or (n.asname and name in {"RefundPolicyEngine", "PolicyDecision"}):
+                found.append(f"policy-only import {name}")
+        elif isinstance(n, ast.ClassDef):
+            if n.name in {"RefundPolicyEngine", "RefundPolicyConfig", "PolicyDecision"}:
+                found.append(f"second definition of {n.name}")
+            if any(_ident(base) == "RefundPolicyEngine" for base in n.bases):
+                found.append(f"engine subclass {n.name}")
+        elif isinstance(n, ast.Call):
+            if _ident(n.func) == "PolicyDecision":
+                found.append("PolicyDecision constructed outside the policy")
+            elif _ident(n.func) == "RefundPolicyEngine" and (n.args or n.keywords):
+                found.append("RefundPolicyEngine reconfigured")
+        elif isinstance(n, ast.Compare) and any(isinstance(op, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for op in n.ops):
+            if any(_ident(x) == "days_since_delivery" for x in [n.left, *n.comparators]):
+                found.append("window comparison on days_since_delivery")
+        elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub):
+            if "delivered_at" in {_ident(n.left), _ident(n.right)}:
+                found.append("delivery-date arithmetic")
+    return found
+
+
 def test_only_policy_engine_holds_refund_day_limits():
     # числа окна (40/5) живут только в RefundPolicyConfig
-    for path in (ROOT / "src/supportops_agent").rglob("*.py"):
-        if path.name == "policy.py":
+    src = ROOT / "src"
+    domain = sorted((src / "supportops_agent").rglob("*.py"))
+    capability = sorted((src / "hermes_capabilities" / "supportops").rglob("*.py"))
+    assert len(domain) >= 8 and len(capability) >= 9  # гард не должен сканировать пустоту
+    assert src / CANONICAL_POLICY in domain
+    for path in domain + capability:
+        rel = path.relative_to(src).as_posix()
+        if rel == CANONICAL_POLICY:
             continue
-        consts = {n.value for n in ast.walk(ast.parse(path.read_text()))
-                  if isinstance(n, ast.Constant) and isinstance(n.value, int)
-                  and not isinstance(n.value, bool)}
-        assert not {30, 40, 45} & consts, path.name
-    assert len(list((ROOT / "src/supportops_agent").rglob("*.py"))) >= 8  # гард не должен сканировать пустоту
+        found = refund_policy_violations(path.read_text(encoding="utf-8"))
+        assert not found, f"refund policy duplicated in {rel}: {found}"
+
+
+def test_negative_controls_the_refund_policy_detector():
+    for bad in (
+        "WINDOW = 30", "if days > 40: pass", "LIMIT = 45.0", "timedelta(days=40)",
+        "TEXT = 'refunds within 40 days'", "T = 'a 30-day window'",
+        "x = RefundPolicyConfig()", "c.standard_window_days", "f(grace_period_days=9)",
+        "from supportops_agent.business.policy import RefundPolicyConfig as C",
+        "from supportops_agent.business.policy import PolicyDecision as P",
+        "class RefundPolicyEngine: pass", "class Lenient(RefundPolicyEngine): pass",
+        "PolicyDecision(decision='allow')", "RefundPolicyEngine(cfg)",
+        "ok = decision.days_since_delivery <= limit", "n = (today - order.delivered_at).days",
+    ):
+        assert refund_policy_violations(bad), bad
+    for ok in ("RefundPolicyEngine()", "days = d.days_since_delivery\nif days is not None: pass",
+               "MAX = 300", "DATE = '2026-09-30'", "flag = True"):
+        assert refund_policy_violations(ok) == [], ok
 
 
 @pytest.mark.parametrize("days", [0, 39, 40, 41, 45, 46, 69])
