@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0005",
+  "storyId": null,
+  "command": "python3 -I scripts/ops/hermes-mcp-verify.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T15:13:30.697Z",
+  "gitHead": "8aff62aa39efd00d591555624f70547c5d8216da",
+  "dirty": false,
+  "note": null,
+  "durationMs": 225
+}
