@@ -25,7 +25,7 @@ referenced_by:
 
 **Story:** HERMES-VIG-001 — Regression Integrity Restoration
 
-В работе (OPERATION VIGILIA, 2026-12-24); план — `.monolith/context/planned/HERMES-VIG-001.md`. Приёмка — только владельцем.
+Работы выполнены, ждут приёмки владельцем (OPERATION VIGILIA, 2026-12-24); отчёт — `docs/hermes/vig-001/00-REPORT.md`, план — `.monolith/context/planned/HERMES-VIG-001.md`. Приёмка — только владельцем.
 
 Previous recorded story: **HERMES-E2P03-08 — Multi-Tenant Platform Validation** (COMPLETED 2026-12-24)
 

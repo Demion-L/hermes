@@ -9,7 +9,7 @@ authority: proposal
 **Story ID:** HERMES-VIG-001
 **Title:** Regression Integrity Restoration
 **Phase:** не назначена (долг фаз E2-02 / E2-03; статус и место в Roadmap определяет владелец)
-**Status:** IN PROGRESS — приёмка владельцем не проводилась
+**Status:** IN PROGRESS — работы выполнены, ждут приёмки владельцем (`docs/hermes/vig-001/00-REPORT.md`)
 **Authority:** поручение владельца «OPERATION VIGILIA», 2026-12-24
 
 ## Purpose
