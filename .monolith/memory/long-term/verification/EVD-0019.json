@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0019",
+  "storyId": "HERMES-VIG-001",
+  "command": "monolith governance check",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T21:31:51.709Z",
+  "gitHead": "d8920fff6130b4550de003345e5beff6e3b5e035",
+  "dirty": false,
+  "note": null,
+  "durationMs": 174
+}
