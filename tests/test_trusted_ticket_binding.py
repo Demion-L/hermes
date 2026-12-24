@@ -171,6 +171,7 @@ def test_executor_without_trusted_context_fails_closed(spy):
             arguments={"reason": "r", "priority": "high"},
         ),
         support_agent_context(),
+        registry=tools_by_name(support_tools(STORE)),
     )
     assert result.error is None
     assert result.output == IDENTITY
@@ -182,6 +183,7 @@ def test_executor_without_trusted_context_fails_closed(spy):
         ),
         support_agent_context(),
         trusted_customer_id=CUSTOMER,
+        registry=tools_by_name(support_tools(STORE)),
     )
     assert result.output == TICKET_REQUIRED
     assert spy.accessed == []
@@ -354,9 +356,17 @@ def test_authorization_gate_still_runs_before_handler(spy):
         ExecutionContext(agent_id="a", allowed_tools=frozenset({"lookup_order"})),
         trusted_customer_id=CUSTOMER,
         trusted_ticket_id=TICKET,
+        registry=tools_by_name(support_tools(STORE)),
     )
     assert result.error_type == "authorization_denied"
     assert spy.accessed == []
+
+
+def test_spy_observes_the_executor_store(spy):
+    """Control: an authorized executor call over the same store IS seen by the spy."""
+
+    assert execute().output["outcome"] == "created"
+    assert "setitem" in spy.accessed
 
 
 # ---- F7-T9: full agent path --------------------------------------------------
@@ -427,3 +437,19 @@ def test_agent_direct_execute_function_call_without_run_fails_closed(spy):
     result = agent.execute_function_call(_Call({"reason": "r", "priority": "high"}))
     assert result.output == IDENTITY
     assert spy.accessed == []
+
+
+def test_agent_authorization_refusal_accesses_no_case_data(spy):
+    """Full run path: a refused call must not even read the agent's case table."""
+
+    from hermes_capabilities.supportops.authorization import ExecutionContext
+
+    agent = SupportAgent(
+        _Client(_Call({"reason": "r", "priority": "high"})),
+        context=ExecutionContext(agent_id="a", allowed_tools=frozenset({"lookup_order"})),
+        store=STORE,
+    )
+    agent.run(_ticket())
+
+    assert "TOOL_NOT_ALLOWED" in _tool_step(agent).error
+    assert spy.accessed == [] and dict(spy) == {}

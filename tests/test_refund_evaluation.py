@@ -50,15 +50,24 @@ def ticket(order_id=None, customer="customer_001", message="Refund please"):
 
 def make(provider=None, engine=None):
     return RefundEvaluationOrchestrator(
-        provider or VerifiedRefundFactsProvider(READONLY_STORE), engine or RefundPolicyEngine(), TODAY
+        provider or VerifiedRefundFactsProvider(STORE), engine or RefundPolicyEngine(), TODAY
     )
 
 
-READONLY_STORE = SupportStore()  # evaluation never writes: shared read-only instance is safe here
+STORE = SupportStore()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_store():
+    """One new store per test, shared by the evaluator, the agent and ``state()``: a write by the
+    code under test is visible, and nothing left by an earlier test can hide it."""
+
+    global STORE
+    STORE = SupportStore()
 
 
 def state():
-    return READONLY_STORE.snapshot()
+    return STORE.snapshot()
 
 
 # ---------- orchestration ----------
@@ -229,7 +238,7 @@ class Client:
 def run_agent(t, classifier, evaluator=None):
     client = Client()
     agent = SupportAgent(client, classifier, context=support_agent_context(),
-                         refund_evaluator=evaluator)
+                         refund_evaluator=evaluator, store=STORE)
     agent.run(t)
     return agent, client
 
