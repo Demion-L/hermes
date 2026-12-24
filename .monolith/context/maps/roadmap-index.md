@@ -262,4 +262,4 @@ Email — высокий внешний риск, не в первый эксп�
 ## Current Focus
 
 Active Phase: —
-Active Story: —
+Active Story: HERMES-VIG-001
