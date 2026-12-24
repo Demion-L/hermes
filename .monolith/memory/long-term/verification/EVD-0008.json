@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0008",
+  "storyId": null,
+  "command": "monolith governance check",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T17:24:22.372Z",
+  "gitHead": "73266b13bce4c6879c2dc4f94a3f84769367874b",
+  "dirty": false,
+  "note": null,
+  "durationMs": 144
+}

@@ -63,3 +63,9 @@
 - Property Maintenance: текст о направлении техника при заблокированном аварийном наряде; правило о холоде недостижимо через сервис.
 
 Учтённый технический долг — [tech-debt](../../.monolith/memory/long-term/tech-debt.md).
+
+## Зарегистрированные пробелы (TODO)
+
+PM-ответ заявляет действие, которого не было, — [IDEA-002](../../.monolith/memory/long-term/ideas/IDEA-002.md); нет сборки HTTP API —
+[IDEA-003](../../.monolith/memory/long-term/ideas/IDEA-003.md); нет выдачи API-ключей — [IDEA-004](../../.monolith/memory/long-term/ideas/IDEA-004.md); worker-путь без классификации —
+[IDEA-005](../../.monolith/memory/long-term/ideas/IDEA-005.md).

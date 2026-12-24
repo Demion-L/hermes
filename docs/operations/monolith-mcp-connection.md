@@ -81,7 +81,8 @@ monolith evidence run -- python3 -I scripts/ops/hermes-mcp-verify.py
 Read-only; covers the local server, authentication and isolation from the other two local MCP ports. It does not cover the
 tunnel or ChatGPT: on 2026-12-24 (~13:27 UTC) Kurama reported through the connector that `instance_info`,
 `get_project_status`, `get_git_state` and `list_todos` passed (a reported result, not reproducible from this repository).
-TODO writes and Agent Transport have not been exercised. The systemd units live in `~/.config/systemd/user/`, outside Git.
+TODO writes were first exercised locally on 2026-12-24 (IDEA-002…005, not through the tunnel); Agent Transport has
+not been exercised. The systemd units live in `~/.config/systemd/user/`, outside Git.
 
 ## Operate
 
