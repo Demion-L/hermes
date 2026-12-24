@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-E2P02-01",
+    "title": "Domain Coupling Analysis",
+    "phase": "phase-e2-02",
+    "phaseHeading": "Phase E2-02 — Modular Execution Core",
+    "slug": "story-hermes-e2p02-01",
+    "date": "2026-12-24"
+  },
+  "expectedCurrentStory": "none",
+  "work": {
+    "objective": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nЗафиксировать проверяемо, какие части ядра зависят от SupportOps.",
+    "implementationSummary": "Карта зависимостей в плане Phase 02 (§2) и ratchet-тест связанности ядра с доменом. Позже (`b700b0c`) ratchet ужесточён до нуля доменных импортов.\n\nРазработка по датам Git: 2026-11-28. Коммиты:\n\n- `a060b2c` 2026-11-28 docs(E2-Phase02): plan, Stories HERMES-E2P02-01..07, work packages, coupling ratchet\n\nИсточники:\n\n- `.monolith/context/planned/HERMES-E2P02-01.md`\n- `docs/hermes/phase02/PHASE-02-PLAN.md`\n- `docs/hermes/phase02/PHASE-02-VALIDATION.md`\n\nСписок файлов ниже получен из перечисленных коммитов (без recordings и .monolith); общий commit может относиться к нескольким Stories.",
+    "filesChanged": [
+      "docs/hermes/phase02/PHASE-02-PLAN.md",
+      "docs/hermes/phase02/WP-CLAUDE-2-supportops-capability.md",
+      "docs/hermes/phase02/WP-CLAUDE-3-second-domain.md",
+      "tests/test_core_coupling_baseline.py"
+    ],
+    "tests": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись.\n\nПроверка текущей ревизии `__HEAD__` (monolith evidence run): integrity `__EVD_INTEGRITY__` — `__CMD_INTEGRITY__`; governance `__EVD_GOVERNANCE__` — `__CMD_GOVERNANCE__`. Это подтверждает состояние кода на этой ревизии, а не прошлые прогоны.\n\nКритерии приёмки и чем они проверяются сейчас:\n\n- Карта зависимостей в docs/hermes/phase02/PHASE-02-PLAN.md §2 — документ присутствует.\n- tests/test_core_coupling_baseline.py (ratchet) проходит — входит в полный прогон.\n\nПриёмка: статус COMPLETED проставлен в planning-документе commit `6828502` (Phase 02 closure), фаза опубликована в `origin/main`. Отдельной записи о приёмке владельцем именно этой Story в репозитории нет.",
+    "keyDecisions": "Ratchet вместо разовой проверки: связанность может только уменьшаться.",
+    "adrs": [],
+    "lessons": "В planning-документе чек-боксы критериев этой Story исторически не отмечены."
+  },
+  "summary": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Карта зависимостей в плане Phase 02 (§2) и ratchet-тест связанности ядра с доменом. Позже (`b700b0c`) ratchet ужесточён до нуля доменных импортов. Разработка по Git: 2026-11-28.",
+  "keyOutputs": [
+    "docs/hermes/phase02/PHASE-02-PLAN.md",
+    "tests/test_core_coupling_baseline.py"
+  ],
+  "history": {
+    "phaseName": "E2-02 — Modular Execution Core",
+    "decision": "Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Зафиксировать проверяемо, какие части ядра зависят от SupportOps.",
+    "build": "Проверено на ревизии __HEAD__: __EVD_INTEGRITY__ (integrity), __EVD_GOVERNANCE__ (governance)."
+  }
+}

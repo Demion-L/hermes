@@ -30,7 +30,8 @@ Where authoritative truth lives for each semantic domain.
 | ------------------ | ------------------------------- |
 | Task routing       | `context/maps/routing-map.md`   |
 | Project navigation | `context/maps/project-map.md`   |
-| Roadmap            | `context/maps/roadmap-index.md` |
+| Roadmap and phase status | `context/maps/roadmap-index.md` |
+| Planned stories    | `context/planned/`              |
 | Session state      | `context/boot/HANDOFF.md`       |
 
 ---
