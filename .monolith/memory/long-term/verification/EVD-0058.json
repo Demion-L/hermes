@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0058",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python -m evaluation.runner --dataset evaluation/datasets/property_maintenance.json --mode replay --fail-on-mismatch --output /tmp/claude-1000/s/812800799745/scratchpad/eval-property_maintenance-replay.json",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-25T20:27:15.755Z",
+  "gitHead": "1a4b606ee70a66ba99ef98dfa57d7d3c2c30696f",
+  "dirty": false,
+  "note": null,
+  "durationMs": 840
+}

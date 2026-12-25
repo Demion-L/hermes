@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0051",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python -m pytest -q -p no:cacheprovider -rs",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-25T20:23:09.800Z",
+  "gitHead": "1a4b606ee70a66ba99ef98dfa57d7d3c2c30696f",
+  "dirty": false,
+  "note": null,
+  "durationMs": 215613
+}
