@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from openai import OpenAI
 
 from hermes_core import tracing as _tracing  # noqa: F401
+from hermes_core.authorization import AllowListPolicy
 from hermes_core.contracts import AgentProfile, RunRequest, TrustedContext
 from hermes_core.executor import execute_tool_call
 from hermes_core.registry import CapabilityRegistry
@@ -34,6 +35,7 @@ from hermes_core.tracing import (  # noqa: F401
     safe_usage as _safe_usage,
 )
 
+from hermes_capabilities.outcomes import journal_scope
 from hermes_capabilities.supportops.agent_state import AgentState as SupportAgentState
 from hermes_capabilities.supportops.authorization import (
     DEFAULT_POLICY,
@@ -144,6 +146,20 @@ class SupportAgent(AgentRuntime):
     def refund_result(self, value) -> None:
         self.outcomes[REFUND_STEP] = value
 
+    def _readable_store(self) -> SupportStore | None:
+        """The store, if the application's allow-list lets this agent write cases; else no reads.
+
+        The policy is not asked: it decides calls, not reads. A replaced policy may deny more than
+        the list does, so with one nothing is read (fail-closed).
+        """
+
+        spec = next((t for t in self._tools if t.name == "create_support_case"), None)
+        if spec is None or spec.requires_approval or self._context is None:
+            return None
+        if self._policy is not None and type(self._policy) is not AllowListPolicy:
+            return None
+        return self.store if spec.name in self._context.allowed_tools else None
+
     def _build_profile(self):
         """Профиль из зависимостей агента (права приходят только из `context` приложения)."""
 
@@ -157,7 +173,7 @@ class SupportAgent(AgentRuntime):
             trusted_keys=frozenset({"customer_id", "ticket_id"}),
         )
         resolved = CapabilityRegistry(
-            [support_capability(self._classifier, self._refund_evaluator, tools=self._tools)]
+            [support_capability(self._classifier, self._refund_evaluator, tools=self._tools, store=self._readable_store())]
         ).resolve(profile)
         return dataclasses.replace(resolved, context=self._context, policy=self._policy)
 
@@ -183,4 +199,5 @@ class SupportAgent(AgentRuntime):
             ),
             payload=ticket,
         )
-        return super().run(request)
+        with journal_scope():
+            return super().run(request)

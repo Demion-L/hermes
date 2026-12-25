@@ -26,6 +26,7 @@ service process with the service's database role.
 
 from __future__ import annotations
 
+import contextvars
 import logging
 from typing import Final
 
@@ -112,7 +113,8 @@ class MinimalRunExecutor:
         try:
             request = self._composer.prepare_run(composition, claim.ticket)
             runtime = self._composer.new_runtime(composition, self._client)
-            answer = runtime.run(request)
+            # a context of its own: whatever the run binds to the context ends with the run
+            answer = contextvars.copy_context().run(runtime.run, request)
             last = runtime.last_run
             completed = last is not None and last.status == AgentRunStatus.COMPLETED
         except TenantMismatch:

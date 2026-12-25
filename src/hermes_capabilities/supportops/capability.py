@@ -7,6 +7,7 @@ the core only through ``hermes_core`` contracts (``Capability``, ``PreStep``, ``
 
 import re
 from collections.abc import Sequence
+from functools import partial
 
 from hermes_core.contracts import (
     Capability,
@@ -21,7 +22,17 @@ from hermes_core.runtime import UNKNOWN_TOOL_LABEL, _failure_code as _core_failu
 from hermes_core.trace import AgentStepType
 from hermes_core.tracing import safe_usage as _safe_usage
 
-from hermes_capabilities.outcomes import ActionLedger, ActionReport, Outcome, claims_unconfirmed_action
+from hermes_capabilities.outcomes import (
+    ActionReport,
+    JournalStep,
+    Outcome,
+    OutcomeRecorder,
+    Reading,
+    StoredRecord,
+    Subject,
+    claims_unconfirmed_action,
+    journal_of,
+)
 from hermes_capabilities.supportops.tools import SUPPORT_TOOL_NAMES, support_tools
 from supportops_agent.business.policy import PolicyDecisionType
 from supportops_agent.business.refund_evaluation import (
@@ -29,6 +40,7 @@ from supportops_agent.business.refund_evaluation import (
     RefundEvaluationResult,
     RefundEvaluationStatus,
 )
+from supportops_agent.business.store import SupportStore
 from supportops_agent.business.refund_response import build_policy_context, compose_final_answer
 from supportops_agent.classification import (
     CLASSIFIER_MODEL_NAME,
@@ -46,8 +58,6 @@ MODEL_NAME = "gpt-4.1-mini"
 SUPPORT_CAPABILITY_ID = "supportops"
 CLASSIFICATION_STEP = "classification"
 REFUND_STEP = "refund_evaluation"
-SUBJECT_STEP = "action_subject"
-SUPPORT_CASE = "support_case"
 _CASE_TOOL = "create_support_case"
 _CASE_SUBJECT = ("trusted_customer_id", "trusted_ticket_id")
 
@@ -304,37 +314,26 @@ class RefundEvaluationStep:
         )
 
 
-class ActionSubjectStep:
-    """Which trusted (customer, ticket) the run's action outcomes belong to. Not traced."""
-
-    name = SUBJECT_STEP
-    step_type = AgentStepType.POLICY_DECISION
-    on_failure = "continue"
-
-    def __init__(self, ledger: ActionLedger):
-        self._ledger = ledger
-
-    def run(self, request: RunRequest, prior) -> PreStepResult:
-        subject = (request.trusted.get("customer_id"), request.trusted.get("ticket_id"))
-        # only attempts of THIS run back the model's text or produce failure lines
-        return PreStepResult(outcome=(subject, self._ledger.mark()), record=False)
-
-
 # The complete vocabulary of the ``create_support_case`` handler. Anything else is unknown.
 _CASE_CONFIRMED = frozenset({"created", "already_exists"})
 _CASE_REFUSED = frozenset({"ticket_context_required", "identity_verification_required"})
 
 
-def _case_ref(result) -> str | None:
-    if result["outcome"] in _CASE_REFUSED:
-        return None
-    if result["outcome"] not in _CASE_CONFIRMED:
-        raise ValueError("unrecognised answer")  # the ledger records UNKNOWN
-    return result["case"]["case_id"]
+def _read_case(result) -> Reading:
+    outcome = result["outcome"]
+    if outcome in _CASE_REFUSED:
+        return Reading.failed()
+    if outcome not in _CASE_CONFIRMED:
+        return Reading.unknown()
+    return Reading.completed(ref=result["case"]["case_id"], existed=outcome == "already_exists")
 
 
-def _case_existed(result) -> bool:
-    return result["outcome"] == "already_exists"
+def _cases_on_record(store: SupportStore, subject: Subject) -> list[StoredRecord]:
+    """Cases of the run's trusted ticket only (subject keys: customer, ticket)."""
+
+    store.require_tenant(subject.tenant)
+    _customer_id, ticket_id = subject.keys
+    return [StoredRecord(_CASE_TOOL, case.case_id) for case in store.cases_for_ticket(ticket_id)]
 
 
 def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list[str]:
@@ -355,31 +354,35 @@ def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list
 
 
 class SupportComposer:
-    """Refund statement plus support-case facts from the action ledger (ADR-014).
+    """Refund statement plus support-case facts from the run journal and the store (ADR-014).
 
-    Model text that appears to claim an action the ledger cannot confirm is withheld. That filter is a
+    Model text that appears to claim an action the journal cannot confirm is withheld. That filter is a
     keyword heuristic: other free text passes, so SupportOps answers carry no general guarantee.
     """
 
-    def __init__(self, ledger: ActionLedger, refund: "RefundComposer | None"):
-        self._ledger = ledger
+    def __init__(self, refund: "RefundComposer | None"):
         self._refund = refund
 
     def compose(self, outcomes, llm_text: str):
-        subject, mark = outcomes.get(SUBJECT_STEP) or (None, 0)
-        report = self._ledger.report(SUPPORT_CASE, subject, since=mark)
-        known = self._ledger.report(SUPPORT_CASE, subject).refs  # identifiers the text may quote
+        journal = journal_of(outcomes)
+        journal.close()
+        report = journal.report(_CASE_TOOL)
         answer, extra = self._refund.compose(outcomes, llm_text) if self._refund else (llm_text, {})
+        # a partly failed or unknown attempt does not back "I opened it"
+        created = len(report.refs) > len(report.existing) and not (report.failed or report.unknown)
         # Text the refund filter already withheld cannot claim anything any more.
         dropped = not extra.get("refund_llm_text_dropped") and claims_unconfirmed_action(
-            llm_text,
-            # a partly failed or unknown attempt does not back "I opened it"
-            record_confirmed=len(report.refs) > len(report.existing) and not (report.failed or report.unknown),
-            confirmed_refs=known,
+            llm_text, record_confirmed=created, confirmed_refs=report.refs
         )
+        known: tuple[str, ...] = ()
+        if dropped:
+            # only now is the past needed: it may back a quoted identifier, and must not be denied
+            known = tuple(dict.fromkeys((*journal.on_record(_CASE_TOOL), *report.refs)))
+            dropped = claims_unconfirmed_action(llm_text, record_confirmed=created, confirmed_refs=known)
         if dropped:
             answer = self._refund.compose(outcomes, "")[0] if self._refund else ""
-        lines = _case_statements(report, replaces_model_text=dropped)
+        # a confirmed record must not leave an empty answer (the worker would report a failed run)
+        lines = _case_statements(report, replaces_model_text=dropped or not (answer or "").strip())
         if dropped and not report.completed:
             # an earlier run's record must not be denied
             lines += [CASE_EARLIER_STATEMENT.format(ref=ref) for ref in known] or [CASE_UNCONFIRMED_STATEMENT]
@@ -433,17 +436,24 @@ def support_capability(
     refund_evaluator: RefundEvaluationOrchestrator | None,
     *,
     tools: Sequence[ToolSpec] | None = None,
+    store: SupportStore | None = None,
 ) -> Capability:
-    """``tools`` — локальная конфигурация инструментов (``None`` — ``support_tools()`` над новым стором)."""
+    """``tools`` — локальная конфигурация инструментов (``None`` — ``support_tools()`` над ``store``).
 
-    ledger = ActionLedger()  # one per built capability
-    observed = tuple(
-        ledger.observe(spec, SUPPORT_CASE, _CASE_SUBJECT, _case_ref, _case_existed)
-        if spec.name == _CASE_TOOL
-        else spec
-        for spec in (tools if tools is not None else support_tools())
+    ``store`` — the application's grant to read this ticket's cases from that store. Without it
+    earlier records are not read: the answer does not state them and does not say there are none.
+    """
+
+    if tools is None:
+        tools = support_tools(store)
+    recorder = OutcomeRecorder(
+        SUPPORT_CAPABILITY_ID, None if store is None else partial(_cases_on_record, store)
     )
-    steps = [ActionSubjectStep(ledger)]
+    observed = tuple(
+        recorder.observe(spec, _CASE_SUBJECT, _read_case) if spec.name == _CASE_TOOL else spec
+        for spec in tools
+    )
+    steps = [JournalStep(recorder, ("customer_id", "ticket_id"))]
     if classifier is not None:
         steps.append(ClassificationStep(classifier))
     if refund_evaluator is not None:
@@ -452,7 +462,7 @@ def support_capability(
         id=SUPPORT_CAPABILITY_ID,
         tools=observed,
         pre_steps=tuple(steps),
-        composer=SupportComposer(ledger, RefundComposer() if refund_evaluator is not None else None),
+        composer=SupportComposer(RefundComposer() if refund_evaluator is not None else None),
         trace_vocabulary=_trace_vocabulary(refund_evaluator),
         degraded_response=CLASSIFICATION_FAILURE_RESPONSE,
     )

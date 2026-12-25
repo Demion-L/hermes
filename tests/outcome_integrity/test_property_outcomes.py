@@ -230,12 +230,16 @@ def test_partial_success_reports_the_failed_attempt_too():
                           "An attempt to create a work order failed.", NONE_ESC, *DONE_TAIL)
 
 
-def test_a_rebuilt_capability_does_not_deny_what_it_cannot_see():
+def test_a_rebuilt_capability_states_what_the_store_holds():
+    # VERITAS II (D63): earlier records are read from the business store, not from a journal
     store = PropertyStore()
     run(GAS, [ESCALATE], store=store)
-    answer, _, _ = run(GAS, [], store=store)  # new ledger, same business store
+    answer, _, _ = run(GAS, [], store=store)  # new capability, same business store
     assert len(store.escalations) == 1
-    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL)
+    assert answer == text(
+        EMERGENCY, NONE_ORDER,
+        "Your request is recorded for escalation to a property manager. No person is confirmed as notified.",
+        *EMERGENCY_TAIL)
 
 
 # --- the same scenarios on the worker path ----------------------------------------------------------

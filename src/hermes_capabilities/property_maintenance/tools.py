@@ -80,7 +80,7 @@ def list_open_work_orders(store: PropertyStore, *, trusted_resident_id=None, tru
     return {"outcome": "ok", "work_orders": orders}
 
 
-def _create(store, unit, category, urgency, description, cost, status) -> dict:
+def _create(store, unit, category, urgency, description, cost, status, request_id) -> dict:
     wo = store.add_work_order(
         lambda work_order_id: WorkOrder(
             work_order_id=work_order_id,
@@ -91,7 +91,8 @@ def _create(store, unit, category, urgency, description, cost, status) -> dict:
             description=description,
             estimated_cost=cost,
             status=status,
-        )
+        ),
+        origin=(unit.resident_id, request_id) if request_id else None,
     )
     return {"outcome": "created", "work_order_id": wo.work_order_id, "status": wo.status.value}
 
@@ -107,7 +108,7 @@ def create_work_order(store, *, category, urgency, description, estimated_cost, 
     if estimated_cost > STANDARD_SPEND_LIMIT:
         # Граница фактической бизнес-операции: лимит держится независимо от схемы аргументов.
         return {"outcome": "rejected", "reason": "over_budget"}
-    return _create(store, unit, category, urgency, description, estimated_cost, WorkOrderStatus.OPEN)
+    return _create(store, unit, category, urgency, description, estimated_cost, WorkOrderStatus.OPEN, trusted_request_id)
 
 
 def create_emergency_work_order(store, *, category, description, estimated_cost, trusted_resident_id=None, trusted_unit_id=None, trusted_request_id=None, trusted_tenant_id=None) -> dict:
@@ -118,7 +119,9 @@ def create_emergency_work_order(store, *, category, description, estimated_cost,
     unit = _owned_unit(store, trusted_resident_id, trusted_unit_id)
     if unit is None:
         return {"outcome": "not_found"}
-    return _create(store, unit, category, Urgency.EMERGENCY, description, estimated_cost, WorkOrderStatus.OPEN)
+    return _create(
+        store, unit, category, Urgency.EMERGENCY, description, estimated_cost, WorkOrderStatus.OPEN, trusted_request_id
+    )
 
 
 def escalate_to_human(store, *, reason, trusted_request_id=None, trusted_resident_id=None, trusted_tenant_id=None) -> dict:

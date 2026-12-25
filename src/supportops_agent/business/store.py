@@ -109,6 +109,12 @@ class SupportStore:
             self._cases[case_id] = case
             return "created", case.model_copy(deep=True)
 
+    def cases_for_ticket(self, ticket_id: str) -> list[SupportCase]:
+        """Copies of the cases of one ticket (the caller supplies the trusted ticket id)."""
+
+        with self._lock:
+            return [c.model_copy(deep=True) for c in self._cases.values() if c.ticket_id == ticket_id]
+
     def cases_snapshot(self) -> dict[str, SupportCase]:
         with self._lock:
             return {k: v.model_copy(deep=True) for k, v in self._cases.items()}

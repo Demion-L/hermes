@@ -55,6 +55,8 @@ class SupportOpsCapabilityFactory:
         store = _store_of(scope)
         classifier = self._classifier_factory() if self._classifier_factory is not None else None
         evaluator = default_refund_evaluator(store) if refund_on else None
+        # No ``store=`` grant: a factory is not told what the profile allows, so earlier cases
+        # are not read on this path.
         return support_capability(classifier, evaluator, tools=support_tools(store, tenant_bound=True))
 
     def prepare(self, ticket) -> _RunInput:

@@ -10,16 +10,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from hermes_capabilities.outcomes import ActionLedger, ActionReport, Outcome
+from hermes_capabilities.outcomes import ActionReport, Outcome, RunJournal, journal_of
 
 from .models import IssueCategory, Urgency, UrgencyReason
 from .urgency import UrgencyDecision
 
-SUBJECT_STEP = "action_subject"
-WORK_ORDER = "work_order"
-EMERGENCY_WORK_ORDER = "emergency_work_order"
-ESCALATION = "escalation"
-UNIT_DETAILS = "unit_details"  # a read: shown only as the tool returned it
+# operations of the run journal are tool names
+WORK_ORDER = "create_work_order"
+EMERGENCY_WORK_ORDER = "create_emergency_work_order"
+ESCALATION = "escalate_to_human"
+UNIT_DETAILS = "get_unit_details"  # a read: shown only as the tool returned it
 
 _PHRASE = MappingProxyType({
     "emergency": "This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an emergency service.",
@@ -97,22 +97,35 @@ def compose_final_answer(
     return "\n".join(lines), meta
 
 
-class PropertyComposer:
-    """FinalComposer: triage decision from the pre-steps, facts from the capability's action ledger."""
+def _with_earlier(journal: RunJournal, operation: str) -> ActionReport:
+    """This run's report plus the records the store holds for this request.
 
-    def __init__(self, ledger: ActionLedger):
-        self._ledger = ledger
+    A failed or unknown attempt of an earlier run is not repeated: only records are. After an
+    UNKNOWN attempt of this run the store is not consulted: it cannot tell that record from an
+    earlier one, and resolving it is a composition decision (I3).
+    """
+
+    report = journal.report(operation)
+    if report.unknown:
+        return report
+    refs = tuple(dict.fromkeys((*journal.on_record(operation), *report.refs)))
+    return ActionReport(refs=refs, completed=bool(refs), failed=report.failed, unknown=report.unknown)
+
+
+class PropertyComposer:
+    """FinalComposer: triage decision from the pre-steps, facts from the run journal and the store."""
 
     def compose(self, outcomes: Mapping[str, object], llm_text: str) -> tuple[str, dict[str, object]]:
+        journal = journal_of(outcomes)
+        journal.close()
         decision = outcomes.get("urgency_triage")
-        subject = outcomes.get(SUBJECT_STEP)
         return compose_final_answer(
             decision if isinstance(decision, UrgencyDecision) else None,
             llm_text,
-            work_order=self._ledger.report(WORK_ORDER, subject),
-            emergency_work_order=self._ledger.report(EMERGENCY_WORK_ORDER, subject),
-            escalation=self._ledger.report(ESCALATION, subject),
-            unit=self._ledger.report(UNIT_DETAILS, subject),
+            work_order=_with_earlier(journal, WORK_ORDER),
+            emergency_work_order=_with_earlier(journal, EMERGENCY_WORK_ORDER),
+            escalation=_with_earlier(journal, ESCALATION),
+            unit=journal.report(UNIT_DETAILS),
         )
 
 

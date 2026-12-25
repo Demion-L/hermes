@@ -60,6 +60,8 @@ class PropertyStore:
         self.residents = _seed_residents(variant)
         self.work_orders: dict[str, WorkOrder] = {}
         self.escalations: list[dict[str, str]] = []
+        # which (resident, request) created a work order; not part of the business snapshot
+        self._origins: dict[str, tuple[str, str]] = {}
         self._seq = 0
         self._lock = threading.RLock()
 
@@ -76,13 +78,30 @@ class PropertyStore:
             self._seq += 1
             return f"WO-{self._seq:04d}"
 
-    def add_work_order(self, build: Callable[[str], WorkOrder]) -> WorkOrder:
+    def add_work_order(
+        self, build: Callable[[str], WorkOrder], origin: tuple[str, str] | None = None
+    ) -> WorkOrder:
         """Атомарно: выдать id и сохранить наряд (без разрыва между выдачей id и записью)."""
 
         with self._lock:
             wo = build(self.next_work_order_id())
             self.work_orders[wo.work_order_id] = wo
+            if origin is not None:
+                self._origins[wo.work_order_id] = origin
             return wo
+
+    def work_orders_for_request(self, resident_id: str, request_id: str) -> list[WorkOrder]:
+        """Only what this resident's request created: not everything of the unit (D67)."""
+
+        with self._lock:
+            return [w for i, w in self.work_orders.items() if self._origins.get(i) == (resident_id, request_id)]
+
+    def escalated(self, resident_id: str, request_id: str) -> bool:
+        with self._lock:
+            return any(
+                e.get("resident_id") == resident_id and e.get("request_id") == request_id
+                for e in self.escalations
+            )
 
     def add_escalation(self, entry: dict[str, str]) -> None:
         with self._lock:

@@ -25,19 +25,24 @@ from hermes_core.registry import CapabilityRegistry, ResolvedProfile
 from hermes_core.runtime import AgentRuntime
 from hermes_core.trace import AgentStepType
 
-from hermes_capabilities.outcomes import ActionLedger
+from hermes_capabilities.outcomes import (
+    JournalStep,
+    OutcomeRecorder,
+    Label,
+    Reader,
+    Reading,
+)
 
 from . import tools
 from .composer import (
     EMERGENCY_WORK_ORDER,
     ESCALATION,
-    SUBJECT_STEP,
-    UNIT_DETAILS,
     WORK_ORDER,
     PropertyComposer,
     trace_vocabulary,
 )
 from .models import MaintenanceRequest
+from .records import records_of_request
 from .store import PropertyStore
 from .urgency import assess_urgency
 
@@ -77,18 +82,6 @@ class UnitBindingStep:
         return PreStepResult(outcome=unit, trace_output={"bound": True})
 
 
-class ActionSubjectStep:
-    """Which trusted (resident, request) the run's action outcomes belong to. Not traced."""
-
-    name = SUBJECT_STEP
-    step_type = AgentStepType.POLICY_DECISION
-    on_failure = "continue"
-
-    def run(self, request: RunRequest, prior) -> PreStepResult:
-        subject = (request.trusted.get("resident_id"), request.trusted.get("request_id"))
-        return PreStepResult(outcome=subject, record=False)
-
-
 class UrgencyTriageStep:
     """continue: детерминированная политика срочности; результат виден composer'у и модели."""
 
@@ -123,21 +116,22 @@ _TRUSTED_ORDER = MappingProxyType({**_TRUSTED_UNIT, "trusted_request_id": "reque
 _SUBJECT = ("trusted_resident_id", "trusted_request_id")
 
 
-def _record_ref(success: str, key: str | None) -> Callable[[object], str | None]:
-    """Reads a domain tool answer: the record reference on ``success``, else ``None``."""
-
-    def ref(result) -> str | None:
-        if result["outcome"] != success:
-            return None
-        return result[key] if key else success
-
-    return ref
+_REFUSED = frozenset({"not_found", "rejected"})  # the handlers' only ways of saying "nothing done"
 
 
-def _unit_ref(result) -> str | None:
-    if result["outcome"] != "found":
-        return None
-    return f"{result['unit_id']}, {result['building']}"
+def _reader(success: str, facts: Callable[[Mapping], dict[str, object]]) -> Reader:
+    def read(result) -> Reading:
+        outcome = result["outcome"]
+        if outcome == success:
+            return Reading.completed(**facts(result))
+        return Reading.failed() if outcome in _REFUSED else Reading.unknown()
+
+    return read
+
+
+_READ_WORK_ORDER = _reader("created", lambda r: {"ref": r["work_order_id"]})
+_READ_ESCALATION = _reader("escalated", lambda _r: {"ref": "escalated"})
+_READ_UNIT = _reader("found", lambda r: {"ref": Label(f"{r['unit_id']}, {r['building']}")})  # store fields
 
 
 def build_capability(
@@ -145,11 +139,15 @@ def build_capability(
     wrap: HandlerWrapper | None = None,
     *,
     extra_trusted_params: Mapping[str, str] | None = None,
+    readable: frozenset[str] = frozenset(),
 ) -> Capability:
     """``wrap`` — точка для harness (шпион/инъекция сбоев) без изменения ядра.
 
     ``extra_trusted_params`` — дополнительные ``trusted_params`` каждого инструмента (их задаёт
-    фабрика; этот модуль не знает о зарезервированных ключах и не строит такой контекст)."""
+    фабрика; этот модуль не знает о зарезервированных ключах и не строит такой контекст).
+
+    ``readable`` — операции, чьи прежние записи приложение разрешает читать из store для своего
+    (resident, request). По умолчанию ничего не читается."""
 
     extra = dict(extra_trusted_params or {})
 
@@ -159,34 +157,38 @@ def build_capability(
         kw["trusted_params"] = {**kw.get("trusted_params", {}), **extra}
         return ToolSpec(name, description, args, w(name, partial(handler, store)), **kw)
 
-    ledger = ActionLedger()  # one per built capability
+    recorder = OutcomeRecorder(CAPABILITY_ID, partial(records_of_request, store, readable) if readable else None)
 
-    def observed(action: str, ref, built: ToolSpec) -> ToolSpec:
-        return ledger.observe(built, action, _SUBJECT, ref)
+    def observed(reader: Reader, built: ToolSpec) -> ToolSpec:
+        return recorder.observe(built, _SUBJECT, reader)
 
     return Capability(
         id=CAPABILITY_ID,
         tools=(
-            observed(UNIT_DETAILS, _unit_ref, spec(
+            observed(_READ_UNIT, spec(
                 "get_unit_details", "Read details of the resident's own unit.", tools.GetUnitDetailsArguments,
                 tools.get_unit_details, trusted_params=_TRUSTED_ORDER)),
             spec("list_open_work_orders", "List open work orders of the resident's own unit.",
                  tools.ListOpenWorkOrdersArguments, tools.list_open_work_orders, trusted_params=_TRUSTED_UNIT),
-            observed(WORK_ORDER, _record_ref("created", "work_order_id"), spec(
+            observed(_READ_WORK_ORDER, spec(
                 "create_work_order", "Create a non-emergency work order within the standard budget.",
                 tools.CreateWorkOrderArguments, tools.create_work_order, has_side_effects=True,
                 trusted_params=_TRUSTED_ORDER)),
-            observed(EMERGENCY_WORK_ORDER, _record_ref("created", "work_order_id"), spec(
+            observed(_READ_WORK_ORDER, spec(
                 "create_emergency_work_order", "Create an emergency work order (requires approval).",
                 tools.CreateEmergencyWorkOrderArguments, tools.create_emergency_work_order,
                 has_side_effects=True, requires_approval=True, trusted_params=_TRUSTED_ORDER)),
-            observed(ESCALATION, _record_ref("escalated", None), spec(
+            observed(_READ_ESCALATION, spec(
                 "escalate_to_human", "Escalate the request to a human property manager.",
                 tools.EscalateToHumanArguments, tools.escalate_to_human, has_side_effects=True,
                 trusted_params={"trusted_request_id": "request_id", "trusted_resident_id": "resident_id"})),
         ),
-        pre_steps=(UnitBindingStep(store), ActionSubjectStep(), UrgencyTriageStep(store)),
-        composer=PropertyComposer(ledger),
+        pre_steps=(
+            UnitBindingStep(store),
+            JournalStep(recorder, ("resident_id", "request_id")),
+            UrgencyTriageStep(store),
+        ),
+        composer=PropertyComposer(),
         trace_vocabulary=trace_vocabulary(),
         degraded_response=DEGRADED_RESPONSE,
     )
@@ -211,7 +213,9 @@ def build_profile(**over) -> AgentProfile:
 
 
 def resolve(store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> ResolvedProfile:
-    return CapabilityRegistry([build_capability(store, wrap)]).resolve(build_profile(**profile_over))
+    profile = build_profile(**profile_over)
+    capability = build_capability(store, wrap, readable=profile.allowed_tools)
+    return CapabilityRegistry([capability]).resolve(profile)
 
 
 def build_runtime(client, store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> AgentRuntime:
