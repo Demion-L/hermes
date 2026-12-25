@@ -221,6 +221,12 @@ Stories не заводились. API-004 HTTP slice, Evaluation Framework, а�
 
 Не начата; старт — только по решению владельца. Оценка готовности: `docs/hermes/phase03/PHASE-04-READINESS.md`.
 
+Подготовительная инженерная работа (решение владельца 2026-12-25) относится к этой фазе, но саму фазу не начинает.
+
+| Story | Title | Status |
+| --- | --- | --- |
+| HERMES-VIG-001 | Regression Integrity Restoration (подготовительная) | COMPLETED |
+
 ### Phase E2-05 — Communication & Integration
 
 **Status:** PLANNED

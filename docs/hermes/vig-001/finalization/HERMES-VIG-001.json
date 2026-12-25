@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-VIG-001",
+    "title": "Regression Integrity Restoration",
+    "phase": "phase-e2-04",
+    "phaseHeading": "Phase E2-04 — AI Dispatcher",
+    "slug": "story-hermes-vig-001",
+    "date": "2026-12-25"
+  },
+  "expectedCurrentStory": {
+    "contains": "HERMES-VIG-001"
+  },
+  "work": {
+    "objective": "Восстановить регрессионные гарантии, утраченные при переходе к модульной multi-tenant архитектуре (IDEA-008, IDEA-009; TD-004, TD-005). Подготовительная инженерная работа фазы E2-04; саму фазу не начинает.",
+    "implementationSummary": "IDEA-009: отдельный стор на сценарий, проверки наблюдают стор, в который пишет агент, независимость полномочий от классификации, trusted ticket binding. IDEA-008: единая карта слоёв и страж политики возвратов над capability SupportOps. Независимый review: принять, открытых blocker и should-fix нет. `src/`, миграции и зависимости не менялись.",
+    "filesChanged": [
+      "tests/",
+      "docs/hermes/vig-001/00-REPORT.md",
+      "docs/hermes/vig-001/IDEA-008.md",
+      "docs/hermes/vig-001/IDEA-009.md",
+      "docs/hermes/vig-001/REVIEW.md",
+      "docs/hermes/vig-001/mutation_check.py"
+    ],
+    "tests": "Полный набор с PostgreSQL на ревизии работ: 2063 passed; 36 из 36 мутантов убиты. Повторная проверка на ревизии финализации записана в memory/working/integrity-result.md и Evidence.",
+    "keyDecisions": "Приёмка владельца 2026-12-25 с задокументированными ограничениями. Стражи архитектуры статические и не ловят непрямые формы (отчёт, раздел 9).",
+    "adrs": [],
+    "lessons": "Проверка должна наблюдать тот стор, в который пишет код: после смены изоляции данных тесты остаются зелёными, но становятся вакуумными. Один мутант на гарантию показывает достижимость стража, а не его полноту."
+  },
+  "summary": "Восстановлены регрессионные гарантии бизнес-эффектов и архитектурных границ (IDEA-009, IDEA-008); принято владельцем 2026-12-25 с ограничениями статических проверок.",
+  "keyOutputs": [
+    "docs/hermes/vig-001/00-REPORT.md",
+    "docs/hermes/vig-001/mutation_check.py"
+  ],
+  "history": {
+    "phaseName": "E2-04 — AI Dispatcher (preparatory engineering)",
+    "decision": "Владелец принял результаты OPERATION VIGILIA с задокументированными ограничениями; Story отнесена к E2-04 как подготовительная, фаза не начата.",
+    "build": "PASS — полный pytest с PostgreSQL и governance check, Evidence на ревизии финализации."
+  }
+}
