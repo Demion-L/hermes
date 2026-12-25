@@ -339,9 +339,13 @@ class SupportComposer:
 
     def compose(self, outcomes, llm_text: str):
         report = self._ledger.report(SUPPORT_CASE, outcomes.get(SUBJECT_STEP))
-        dropped = claims_unconfirmed_action(llm_text, record_confirmed=report.completed)
-        text = "" if dropped else llm_text
-        answer, extra = self._refund.compose(outcomes, text) if self._refund else (text, {})
+        answer, extra = self._refund.compose(outcomes, llm_text) if self._refund else (llm_text, {})
+        # Text the refund filter already withheld cannot claim anything any more.
+        dropped = not extra.get("refund_llm_text_dropped") and claims_unconfirmed_action(
+            llm_text, record_confirmed=report.completed
+        )
+        if dropped:
+            answer = self._refund.compose(outcomes, "")[0] if self._refund else ""
         lines = _case_statements(report, replaces_model_text=dropped)
         if dropped and not report.completed:
             lines.append(CASE_UNCONFIRMED_STATEMENT)
