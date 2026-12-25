@@ -55,6 +55,10 @@ CASE_UNCONFIRMED_STATEMENT = (
     "I cannot confirm that any action was taken: no support case is confirmed for this request "
     "and nobody is confirmed as notified."
 )
+CASE_EARLIER_STATEMENT = (
+    "Support case {ref} is on record for this ticket. I cannot confirm any other action, "
+    "and nobody is confirmed as notified."
+)
 CASE_UNKNOWN_STATEMENT = "I could not confirm the result of an attempt to create a support case."
 CASE_FAILED_STATEMENT = "An attempt to create a support case failed."
 
@@ -357,7 +361,8 @@ class SupportComposer:
             answer = self._refund.compose(outcomes, "")[0] if self._refund else ""
         lines = _case_statements(report, replaces_model_text=dropped)
         if dropped and not report.completed:
-            lines.append(CASE_UNCONFIRMED_STATEMENT)
+            # an earlier run's record must not be denied
+            lines += [CASE_EARLIER_STATEMENT.format(ref=ref) for ref in known] or [CASE_UNCONFIRMED_STATEMENT]
         if lines:
             answer = "\n\n".join(part for part in (answer, "\n".join(lines)) if part)
         if dropped:

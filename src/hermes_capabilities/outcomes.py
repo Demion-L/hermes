@@ -135,8 +135,10 @@ class ActionLedger:
 _WHO = r"(technician|engineer|plumber|electrician|courier|team|manager|agent|specialist|someone|somebody|colleague|help)"
 _RECORD = r"(case|ticket|work order|request|complaint|claim|escalation)"
 _DONE = r"(created|opened|filed|raised|logged|submitted|registered|recorded|escalated|flagged|referred|forwarded|passed)"
-# between a record noun and the verb: anything inside one sentence that is not a negation
-_GAP = r"(?:(?!\b(?:not|no|never)\b|n't|\bне\b)[^.!?\n]){0,60}?"
+# between a record noun and the verb: anything inside one sentence; only a negation that stands
+# directly before the verb turns the claim off (a wider rule let real claims through)
+_GAP = r"[^.!?\n]{0,60}?"
+_NOT = r"(?<!not )(?<!not been )(?<!not yet )(?<!not yet been )(?<!n't )(?<!n't been )(?<!never been )(?<!не )"
 _VISIT = r"(arrive|call|contact|visit|come|be there|be with you|reach out|fix|repair|respond|follow up)"
 _RU_WHO = r"(мастер|техник|специалист|бригад|сантехник|электрик|инженер|курьер|менеджер|сотрудник)"
 
@@ -166,15 +168,15 @@ _NEVER_CONFIRMABLE = (
     r"сообщил(а|и)? (менеджер|команд|специалист|мастер|техник)",
     rf"{_RU_WHO}[а-яё]*[^.!?\n]{{0,40}}?(выехал|приед|прибуд|направлен|отправлен|в пути|свяж|перезвон)",
     r"(свяж(емся|утся|ется)|перезвон(им|ят|ит)|приед(ем|ет|ут)|выехал(а|и)?)\b",
-    rf"(направил|отправил)(а|и)? ((к )?(вам )?{_RU_WHO}|уведомлени|сообщени|запрос|жалоб)",
+    rf"(направил|отправил)(а|и)? ((к )?(вам )?{_RU_WHO}|(вам )?(письмо|уведомлени|сообщени|запрос|жалоб))",
 )
 
 # Confirmable by a record of the action: allowed only when that record is confirmed.
 _NEEDS_RECORD = (
-    rf"\b{_RECORD}\b{_GAP}\b{_DONE}\b",
+    rf"\b{_RECORD}\b{_GAP}{_NOT}\b{_DONE}\b",
     rf"\b(we|i)('ve| have| has)?( already| just)? {_DONE}\b",
     rf"\b{_DONE}\b (a |an |the |your |this )(new |support )?{_RECORD}\b",
-    rf"(заявк|обращени|кейс|наряд|тикет)[а-яё]*{_GAP}(создан|открыт|зарегистрирован|передан|принят|оформлен)",
+    rf"(заявк|обращени|кейс|наряд|тикет)[а-яё]*{_GAP}{_NOT}(создан|открыт|зарегистрирован|передан|принят|оформлен)",
     r"\b(case|ticket) is (now |already )?open\b",
     r"(создал|открыл|зарегистрировал|оформил|передал|эскалировал)(а|и)?\b",
     r"(?<!не )(создана|создан|открыта|зарегистрирована|оформлена)\s+(новая\s+)?(заявк|обращени|кейс)",

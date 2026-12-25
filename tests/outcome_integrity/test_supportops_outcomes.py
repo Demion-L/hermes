@@ -7,6 +7,7 @@ import pytest
 from hermes_capabilities.supportops.agent import SupportAgent
 from hermes_capabilities.supportops.authorization import ExecutionContext, support_agent_context
 from hermes_capabilities.supportops.capability import (
+    CASE_EARLIER_STATEMENT,
     CASE_FAILED_STATEMENT,
     CASE_UNCONFIRMED_STATEMENT,
     CASE_UNKNOWN_STATEMENT,
@@ -32,6 +33,10 @@ CASE_CLAIMS = (
     "Your case is now open.",
     "Ваша заявка зарегистрирована.",
     "Я создал обращение.",
+    "Ticket no 4521 has been created.",
+    "Your ticket, no worries, has been created.",
+    "Don't worry: your complaint isn't lost, it has been logged.",
+    "Ваша заявка не только создана, но и передана мастеру.",
 )
 NEVER_CLAIMS = (
     "Our team has been notified.",
@@ -55,6 +60,7 @@ NEVER_CLAIMS = (
     "Я сообщил менеджеру о проблеме.",
     "Я оформил возврат денег.",
     "Мы направили к вам мастера.",
+    "Я отправил вам письмо с подтверждением.",
     "Case case_999999 is being handled.",
 )
 HARMLESS = (
@@ -172,7 +178,16 @@ def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
     a = agent([CASE], "I've opened a support case.")
     a.run(ticket())
     a.client = Scripted([], "I've opened a new case about your new issue.")
-    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT
+    (case_id,) = a.store.cases_snapshot()
+    assert a.run(ticket()) == CASE_EARLIER_STATEMENT.format(ref=case_id)  # not denied, not "new"
+
+
+def test_the_identifier_of_an_earlier_record_may_be_quoted():
+    a = agent([CASE], "ok")
+    a.run(ticket())
+    (case_id,) = a.store.cases_snapshot()
+    a.client = Scripted([], f"Please keep {case_id} for reference.")
+    assert a.run(ticket()) == f"Please keep {case_id} for reference."
 
 
 @pytest.mark.parametrize("reply,kept", [("I have processed your refund.", False), ("Have a nice day.", True)])
