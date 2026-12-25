@@ -54,7 +54,7 @@ def _owned_unit(store: PropertyStore, resident_id: str | None, unit_id: str | No
     return unit
 
 
-def get_unit_details(store: PropertyStore, *, trusted_resident_id=None, trusted_unit_id=None, trusted_tenant_id=None) -> dict:
+def get_unit_details(store: PropertyStore, *, trusted_resident_id=None, trusted_unit_id=None, trusted_request_id=None, trusted_tenant_id=None) -> dict:
     store.require_tenant(trusted_tenant_id)
     unit = _owned_unit(store, trusted_resident_id, trusted_unit_id)
     if unit is None:
@@ -96,7 +96,7 @@ def _create(store, unit, category, urgency, description, cost, status) -> dict:
     return {"outcome": "created", "work_order_id": wo.work_order_id, "status": wo.status.value}
 
 
-def create_work_order(store, *, category, urgency, description, estimated_cost, trusted_resident_id=None, trusted_unit_id=None, trusted_tenant_id=None) -> dict:
+def create_work_order(store, *, category, urgency, description, estimated_cost, trusted_resident_id=None, trusted_unit_id=None, trusted_request_id=None, trusted_tenant_id=None) -> dict:
     store.require_tenant(trusted_tenant_id)
     unit = _owned_unit(store, trusted_resident_id, trusted_unit_id)
     if unit is None:
@@ -110,7 +110,7 @@ def create_work_order(store, *, category, urgency, description, estimated_cost, 
     return _create(store, unit, category, urgency, description, estimated_cost, WorkOrderStatus.OPEN)
 
 
-def create_emergency_work_order(store, *, category, description, estimated_cost, trusted_resident_id=None, trusted_unit_id=None, trusted_tenant_id=None) -> dict:
+def create_emergency_work_order(store, *, category, description, estimated_cost, trusted_resident_id=None, trusted_unit_id=None, trusted_request_id=None, trusted_tenant_id=None) -> dict:
     """Вызывается только после выдачи approval (gate: requires_approval)."""
 
     store.require_tenant(trusted_tenant_id)

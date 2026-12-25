@@ -21,6 +21,7 @@ from hermes_core.runtime import UNKNOWN_TOOL_LABEL, _failure_code as _core_failu
 from hermes_core.trace import AgentStepType
 from hermes_core.tracing import safe_usage as _safe_usage
 
+from hermes_capabilities.outcomes import ActionLedger, ActionReport, Outcome, claims_unconfirmed_action
 from hermes_capabilities.supportops.tools import SUPPORT_TOOL_NAMES, support_tools
 from supportops_agent.business.policy import PolicyDecisionType
 from supportops_agent.business.refund_evaluation import (
@@ -45,6 +46,17 @@ MODEL_NAME = "gpt-4.1-mini"
 SUPPORT_CAPABILITY_ID = "supportops"
 CLASSIFICATION_STEP = "classification"
 REFUND_STEP = "refund_evaluation"
+SUBJECT_STEP = "action_subject"
+SUPPORT_CASE = "support_case"
+_CASE_TOOL = "create_support_case"
+_CASE_SUBJECT = ("trusted_customer_id", "trusted_ticket_id")
+
+CASE_UNCONFIRMED_STATEMENT = (
+    "I cannot confirm that any action was taken: no support case is confirmed for this request "
+    "and nobody is confirmed as notified."
+)
+CASE_UNKNOWN_STATEMENT = "I could not confirm whether a support case was created."
+CASE_FAILED_STATEMENT = "A support case could not be created."
 
 # Fail-closed ответ при ожидаемой ошибке классификации (M03-D3): фиксированный,
 # не генерируется LLM, не зависит от тикета и не содержит диагностики.
@@ -284,6 +296,64 @@ class RefundEvaluationStep:
         )
 
 
+class ActionSubjectStep:
+    """Which trusted (customer, ticket) the run's action outcomes belong to. Not traced."""
+
+    name = SUBJECT_STEP
+    step_type = AgentStepType.POLICY_DECISION
+    on_failure = "continue"
+
+    def run(self, request: RunRequest, prior) -> PreStepResult:
+        subject = (request.trusted.get("customer_id"), request.trusted.get("ticket_id"))
+        return PreStepResult(outcome=subject, record=False)
+
+
+def _case_ref(result) -> str | None:
+    if result["outcome"] not in ("created", "existing"):
+        return None
+    return result["case"]["case_id"]
+
+
+def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list[str]:
+    """Facts to add. A plain success adds nothing unless model text was withheld."""
+
+    refs = report.refs if replaces_model_text else ()
+    lines = [f"Support case {ref} is recorded for this ticket. No person is confirmed as notified." for ref in refs]
+    if report.unknown:
+        lines.append(CASE_UNKNOWN_STATEMENT)
+    elif report.failed and not report.completed:
+        lines.append(CASE_FAILED_STATEMENT)
+    return lines
+
+
+class SupportComposer:
+    """Refund statement plus support-case facts from the action ledger (ADR-014).
+
+    Model text that appears to claim an action the ledger cannot confirm is withheld. That filter is a
+    keyword heuristic: other free text passes, so SupportOps answers carry no general guarantee.
+    """
+
+    def __init__(self, ledger: ActionLedger, refund: "RefundComposer | None"):
+        self._ledger = ledger
+        self._refund = refund
+
+    def compose(self, outcomes, llm_text: str):
+        report = self._ledger.report(SUPPORT_CASE, outcomes.get(SUBJECT_STEP))
+        dropped = claims_unconfirmed_action(llm_text, record_confirmed=report.completed)
+        text = "" if dropped else llm_text
+        answer, extra = self._refund.compose(outcomes, text) if self._refund else (text, {})
+        lines = _case_statements(report, replaces_model_text=dropped)
+        if dropped and not report.completed:
+            lines.append(CASE_UNCONFIRMED_STATEMENT)
+        if lines:
+            answer = "\n\n".join(part for part in (answer, "\n".join(lines)) if part)
+        if dropped:
+            extra["action_llm_text_dropped"] = True
+        if report.state is not Outcome.NOT_PERFORMED:
+            extra["support_case_state"] = report.state.value
+        return answer, extra
+
+
 class RefundComposer:
     """Детерминированная refund-часть итогового ответа."""
 
@@ -305,6 +375,7 @@ def _trace_vocabulary(evaluator) -> dict[str, frozenset[str]]:
         "intents": intents,
         "primary_intent": intents,
         "model": frozenset(_KNOWN_MODELS | {_UNKNOWN_MODEL_LABEL}),
+        "support_case_state": frozenset(o.value for o in Outcome),
         "status": frozenset({s.value for s in RefundEvaluationStatus} | {_UNKNOWN_REASON_CODE}),
         "decision": frozenset(d.value for d in PolicyDecisionType),
         "reason_code": reasons,
@@ -327,16 +398,21 @@ def support_capability(
 ) -> Capability:
     """``tools`` — локальная конфигурация инструментов (``None`` — ``support_tools()`` над новым стором)."""
 
-    steps = []
+    ledger = ActionLedger()  # one per built capability
+    observed = tuple(
+        ledger.observe(spec, SUPPORT_CASE, _CASE_SUBJECT, _case_ref) if spec.name == _CASE_TOOL else spec
+        for spec in (tools if tools is not None else support_tools())
+    )
+    steps = [ActionSubjectStep()]
     if classifier is not None:
         steps.append(ClassificationStep(classifier))
     if refund_evaluator is not None:
         steps.append(RefundEvaluationStep(refund_evaluator))
     return Capability(
         id=SUPPORT_CAPABILITY_ID,
-        tools=tuple(tools if tools is not None else support_tools()),
+        tools=observed,
         pre_steps=tuple(steps),
-        composer=RefundComposer() if refund_evaluator is not None else None,
+        composer=SupportComposer(ledger, RefundComposer() if refund_evaluator is not None else None),
         trace_vocabulary=_trace_vocabulary(refund_evaluator),
         degraded_response=CLASSIFICATION_FAILURE_RESPONSE,
     )

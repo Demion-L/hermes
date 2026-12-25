@@ -79,7 +79,7 @@ def tool_steps(a):
 def test_suite_exercises_the_real_support_capability():
     a = agent(classifier=Classifier(), evaluator=default_refund_evaluator())
     assert set(a.profile.tools) == {t.name for t in support_tools(STORE)} and len(support_tools(STORE)) == 5
-    assert [r.step.name for r in a.profile.pre_steps] == ["classification", "refund_evaluation"]
+    assert [r.step.name for r in a.profile.pre_steps] == ["action_subject", "classification", "refund_evaluation"]
     assert a.profile.composer is not None
     cap = support_capability(Classifier(), default_refund_evaluator())
     assert cap.id == "supportops" and cap.degraded_response
