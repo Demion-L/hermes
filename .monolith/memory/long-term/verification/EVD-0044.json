@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0044",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python docs/hermes/ver-002/foundation/mutation_check.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-25T20:07:59.615Z",
+  "gitHead": "0e279aa7dc96ca5d0c97eb416ab0b4ee42a281c9",
+  "dirty": false,
+  "note": null,
+  "durationMs": 95408
+}
