@@ -130,3 +130,42 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** DEC-2026-0007 item "accepted within the proven guarantee" is narrowed by D69. Stop at the Contract Integration Gate after I1; I2 and I3 need separate permission. No push, no finalization.
 **Source:** owner brief "OPERATION VERITAS II — Architecture Integration & Shared Outcome Foundation"
+
+### DEC-2026-0009 — VERITAS II foundation review: owner decisions D70–D75
+
+**Date:** 2026-12-25
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** Given by the owner with the assignment of the independent review of I1; not recorded then. Recorded now with the owner's wording.
+**Decision:**
+- **D70** Holdout остаётся процедурно изолированным. Сохранить fingerprint. Не раскрывать содержимое реализаторам. Перед финальной приёмкой добавить новые независимые сценарии.
+- **D71** Независимое ревью I1 обязательно до I2/I3.
+- **D72** Изменение hermes_tenancy не разрешено. Не расширять полномочия capability factory без отдельного архитектурного решения.
+- **D73** TD-009 требует отдельной Story Business Outcome Reconciliation. Это обязательный коммерческий блокер для state-changing capabilities.
+- **D74** Интегрированные worktrees и локальные ветки подлежат безопасной очистке после проверки. Самостоятельно их не удаляй. *(addressed to the reviewer)*
+- **D75** Не создавать фиктивные исторические решения для заполнения пропущенной нумерации.
+
+**Consequences:** None of these permits finalizing HERMES-VER-001.
+**Source:** owner's assignment of the independent foundation review, 2026-12-25
+
+### DEC-2026-0010 — VERITAS II foundation remediation: owner decisions D76–D84
+
+**Date:** 2026-12-25
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** The independent review (`docs/hermes/ver-002/research/08-FOUNDATION-INDEPENDENT-REVIEW.md`) ended with "accepted with conditions".
+**Decision:**
+- **D76** The foundation is accepted conditionally.
+- **D77** A-1 is fixed before I2/I3.
+- **D78** The signatures of the shared Outcome Contract stay; a minimal clarification of the semantics of `ActionReport.existing` is allowed.
+- **D79** Object-level authorization violations found by the review are fixed in I2/I3.
+- **D80** All seven surviving mutants get checks that detect the targeted violation.
+- **D81** No change to `hermes_tenancy`.
+- **D82** The applicable mutation checks of the first VERITAS must run; obsolete ones are replaced by equivalent checks of the same invariants.
+- **D83** TD-009 stays a separate Story, Business Outcome Reconciliation, and a commercial blocker.
+- **D84** A targeted independent review is mandatory after the A-1 fix.
+
+**Consequences:** I2 and I3 do not start before the targeted review. No push, no finalization.
+**Source:** owner brief "OPERATION VERITAS II — Foundation Remediation"
