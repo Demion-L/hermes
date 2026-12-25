@@ -30,7 +30,9 @@ Intelligence proposes. Execution produces facts. Evidence establishes truth.
 4. Ядро не меняется. Переход на передачу результатов инструментов ядром — отдельное решение при условиях из
    `docs/hermes/ver-002/02-ALTERNATIVES.md`.
 
-Подробности и границы гарантии: `docs/hermes/ver-002/`.
+Подробности и границы гарантии: `docs/hermes/ver-002/`. Реализована общая основа (I1): точные интерфейсы —
+`docs/hermes/ver-002/HANDOFF-OUTCOME-CONTRACT.md`. Пункты 1 и 2 редакции 2 (без текста модели, без эвристики) — I2,
+ещё не реализованы.
 
 ---
 

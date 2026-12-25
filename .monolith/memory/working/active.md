@@ -25,8 +25,9 @@ referenced_by:
 
 **Story:** HERMES-VER-001 — Outcome Integrity
 
-Работы выполнены, ждут приёмки владельцем (OPERATION VERITAS, 2026-12-25); отчёт — `docs/hermes/ver-001/00-REPORT.md`, план —
-`.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
+Продолжается как VERITAS II (D69): TD-008 исправлен, общая основа (I1) готова, остановка на Contract Integration Gate
+(`docs/hermes/ver-002/HANDOFF-OUTCOME-CONTRACT.md`). I2 и I3 — только по разрешению. Первая операция:
+`docs/hermes/ver-001/00-REPORT.md`; план — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 
