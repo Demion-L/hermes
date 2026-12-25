@@ -337,9 +337,10 @@ def _cases_on_record(store: SupportStore, subject: Subject) -> list[StoredRecord
 
 
 def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list[str]:
-    """Facts to add. A plain success adds nothing unless model text was withheld."""
+    """Facts to add. A plain success adds nothing unless model text was withheld; next to an
+    unresolved attempt the confirmed records are always named, so their effect is not lost."""
 
-    refs = report.refs if replaces_model_text else ()
+    refs = report.refs if replaces_model_text or report.unknown else ()
     lines = [
         CASE_EXISTING_STATEMENT.format(ref=ref)
         if ref in report.existing

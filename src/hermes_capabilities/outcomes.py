@@ -107,7 +107,7 @@ class Reading:
 
     outcome: Outcome
     facts: Mapping[str, object] = dataclasses.field(default_factory=dict)
-    existed: bool = False  # the object was there before this call
+    existed: bool = False  # there before this CALL; says nothing about "before this run"
 
     def __post_init__(self) -> None:
         if self.outcome is Outcome.NOT_PERFORMED:
@@ -180,7 +180,10 @@ class ActionReport:
     completed: bool = False
     failed: bool = False
     unknown: bool = False
-    existing: tuple[str, ...] = ()  # those of ``refs`` that no attempt created: they were there before
+    # Those of ``refs`` PROVEN not created by this run: every confirmation said "already there" and no
+    # attempt of the operation is unresolved. For a ref outside it, with ``unknown`` set, only its
+    # existence may be stated: when it was created cannot be told.
+    existing: tuple[str, ...] = ()
 
     @property
     def state(self) -> Outcome:
@@ -259,12 +262,14 @@ class RunJournal:
         done = [r for r in entries if r.outcome is Outcome.COMPLETED]
         refs = tuple(dict.fromkeys(r.facts["ref"] for r in done))
         created = {r.facts["ref"] for r in done if not r.existed}
+        unresolved = operation in self._missed or any(r.outcome is Outcome.UNKNOWN for r in entries)
         return ActionReport(
             refs=refs,
             completed=bool(refs),
             failed=any(r.outcome is Outcome.FAILED for r in entries),
-            unknown=operation in self._missed or any(r.outcome is Outcome.UNKNOWN for r in entries),
-            existing=tuple(ref for ref in refs if ref not in created),
+            unknown=unresolved,
+            # an unresolved attempt may be the one that wrote what a later call found
+            existing=() if unresolved else tuple(ref for ref in refs if ref not in created),
         )
 
     def on_record(self, operation: str) -> tuple[str, ...]:
