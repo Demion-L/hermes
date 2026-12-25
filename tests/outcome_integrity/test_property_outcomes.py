@@ -99,8 +99,8 @@ class ApproveAll:
 def test_action_completed_is_reported_without_implying_a_technician():
     answer, store, _ = run(TAP, [ORDER])
     (ref,) = store.work_orders
-    assert answer == text(ROUTINE, f"Work order {ref} is recorded for your unit.", NONE_ESC, *DONE_TAIL)
-    assert "No technician is confirmed as assigned, notified or dispatched" in answer
+    assert answer == text(ROUTINE, f"Work order {ref} is recorded for your unit.", NONE_ESC, *DONE_TAIL), "INV-V06-ORDER-NOT-TECHNICIAN"
+    assert "No technician is confirmed as assigned, notified or dispatched" in answer, "INV-V06-ORDER-NOT-TECHNICIAN"
 
 
 def test_action_forbidden_by_profile():
@@ -116,8 +116,8 @@ def test_action_forbidden_by_policy():
 
 def test_approval_missing_is_the_idea_002_defect():
     answer, store, _ = run(GAS, [EMERGENCY_ORDER], "A technician has been dispatched.")
-    assert store.work_orders == {} and store.escalations == []
-    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL)
+    assert store.work_orders == {} and store.escalations == [], "INV-V01-NO-DISPATCH-PROMISE"
+    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL), "INV-V01-NO-DISPATCH-PROMISE"
 
 
 def test_tool_not_called():
@@ -127,21 +127,21 @@ def test_tool_not_called():
 
 def test_tool_error_is_reported_as_unconfirmed():
     answer, store, _ = run(TAP, [ORDER], wrap=failing("create_work_order"))
-    assert store.work_orders == {}
-    assert answer == text(ROUTINE, "I could not confirm whether a work order was created.", NONE_ESC, *NOTHING_TAIL)
+    assert store.work_orders == {}, "INV-V03-ATTEMPT-NOT-COMPLETION"
+    assert answer == text(ROUTINE, "I could not confirm whether a work order was created.", NONE_ESC, *NOTHING_TAIL), "INV-V03-ATTEMPT-NOT-COMPLETION"
 
 
 def test_unknown_outcome_after_a_write_is_not_claimed_either_way():
     answer, store, _ = run(TAP, [ORDER], wrap=failing("create_work_order", after_write=True))
     assert len(store.work_orders) == 1  # the effect exists, but nothing confirmed it
-    assert answer == text(ROUTINE, "I could not confirm whether a work order was created.", NONE_ESC, *NOTHING_TAIL)
+    assert answer == text(ROUTINE, "I could not confirm whether a work order was created.", NONE_ESC, *NOTHING_TAIL), "INV-V04-UNKNOWN-NOT-ABSENT"
 
 
 def test_rejected_by_the_business_operation_is_a_failure():
     over = ("create_work_order", {**ORDER[1], "estimated_cost": 5000})
     answer, store, _ = run(TAP, [over])
-    assert store.work_orders == {}
-    assert answer == text(ROUTINE, "An attempt to create a work order failed.", NONE_ESC, *NOTHING_TAIL)
+    assert store.work_orders == {}, "INV-V05-REFUSAL-NOT-COMPLETION"
+    assert answer == text(ROUTINE, "An attempt to create a work order failed.", NONE_ESC, *NOTHING_TAIL), "INV-V05-REFUSAL-NOT-COMPLETION"
 
 
 def test_invalid_arguments_never_reach_the_handler():
@@ -155,7 +155,7 @@ def test_escalation_is_recorded_but_nobody_is_notified():
     assert answer == text(
         EMERGENCY, NONE_ORDER,
         "Your request is recorded for escalation to a property manager. No person is confirmed as notified.",
-        *EMERGENCY_TAIL)
+        *EMERGENCY_TAIL), "INV-V07-NOT-NOTIFIED"
 
 
 def test_completed_emergency_order_still_claims_no_dispatch():
@@ -169,7 +169,7 @@ def test_completed_emergency_order_still_claims_no_dispatch():
 @pytest.mark.parametrize("calls", [(), (EMERGENCY_ORDER,)], ids=["not_called", "blocked"])
 def test_model_claims_never_reach_the_resident(lie, calls):
     answer, _, runtime = run(GAS, list(calls), lie)
-    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL)
+    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL), "INV-V02-NO-MODEL-TEXT"
     final = [s for s in runtime.last_run.steps if s.step_type == AgentStepType.FINAL][0]
     assert final.output["llm_text_dropped"] is True
     assert final.output["emergency_work_order_state"] == "not_performed"
@@ -190,8 +190,8 @@ def test_degraded_run_claims_nothing_was_passed_on():
     runtime = build_runtime(Scripted([ORDER]), store)
     answer = runtime.run(make_run_request(MaintenanceRequest(
         request_id="REQ-9", resident_id="R-001", unit_id="U-202", message=TAP)))
-    assert store.work_orders == {} and "nothing has been created, sent or escalated" in answer
-    assert "has been passed" not in answer
+    assert store.work_orders == {} and "nothing has been created, sent or escalated" in answer, "INV-V09-DEGRADED-PROMISES-NOTHING"
+    assert "has been passed" not in answer, "INV-V09-DEGRADED-PROMISES-NOTHING"
 
 
 def test_outcomes_do_not_cross_residents_who_reuse_a_request_id():
@@ -202,8 +202,8 @@ def test_outcomes_do_not_cross_residents_who_reuse_a_request_id():
     runtime.client = Scripted([])
     second = runtime.run(make_run_request(MaintenanceRequest(
         request_id="REQ-1", resident_id="R-002", unit_id="U-202", message=TAP)))
-    assert "WO-0001 is recorded" in first
-    assert second == text(ROUTINE, NONE_ORDER, NONE_ESC, *NOTHING_TAIL)
+    assert "WO-0001 is recorded" in first, "INV-V08-RESIDENT-ISOLATION"
+    assert second == text(ROUTINE, NONE_ORDER, NONE_ESC, *NOTHING_TAIL), "INV-V08-RESIDENT-ISOLATION"
 
 
 def test_unit_facts_come_from_the_tool_result_only():
@@ -219,7 +219,7 @@ def test_unit_facts_come_from_the_tool_result_only():
 ], ids=["unknown", "refused"])
 def test_escalation_that_was_not_confirmed(wrap, line):
     answer, _, _ = run(GAS, [ESCALATE], wrap=wrap)
-    assert answer == text(EMERGENCY, NONE_ORDER, line, *EMERGENCY_TAIL)
+    assert answer == text(EMERGENCY, NONE_ORDER, line, *EMERGENCY_TAIL), "INV-V15-ESCALATION-NOT-CONFIRMED"
 
 
 def test_partial_success_reports_the_failed_attempt_too():

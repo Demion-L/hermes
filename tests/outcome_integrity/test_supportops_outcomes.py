@@ -88,14 +88,14 @@ def agent(calls, reply, *, tools=None, context=None):
 @pytest.mark.parametrize("claim", CASE_CLAIMS + NEVER_CLAIMS)
 def test_claim_without_a_record_is_withheld(claim):
     a = agent([], claim)
-    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT
+    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT, f"INV-V10-UNBACKED-CLAIM-WITHHELD {claim}"
     assert a.store.cases_snapshot() == {}
 
 
 @pytest.mark.parametrize("claim", CASE_CLAIMS)
 def test_claim_backed_by_a_record_passes(claim):
     a = agent([CASE], claim)
-    assert a.run(ticket()) == claim and len(a.store.cases_snapshot()) == 1
+    assert a.run(ticket()) == claim and len(a.store.cases_snapshot()) == 1, "INV-V13-OUTCOME-FROM-EXECUTION"
 
 
 @pytest.mark.parametrize("claim", NEVER_CLAIMS)
@@ -103,7 +103,7 @@ def test_a_case_does_not_prove_that_anyone_was_notified(claim):
     a = agent([CASE], claim)
     answer = a.run(ticket())
     (case_id,) = a.store.cases_snapshot()
-    assert answer == f"Support case {case_id} is recorded for this ticket. No person is confirmed as notified."
+    assert answer == f"Support case {case_id} is recorded for this ticket. No person is confirmed as notified.", "INV-V12-RECORD-NOT-NOTIFICATION"
 
 
 @pytest.mark.parametrize("reply", HARMLESS)
@@ -114,7 +114,7 @@ def test_ordinary_text_is_untouched(reply):
 def test_blocked_case_tool_and_a_model_claiming_success():
     a = agent([CASE], "I've opened a support case for you.",
               context=ExecutionContext(agent_id="x", allowed_tools=frozenset({"lookup_order"})))
-    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT and a.store.cases_snapshot() == {}
+    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT and a.store.cases_snapshot() == {}, "INV-V11-CONFIRMATION-NEEDS-RECORD"
 
 
 def test_handler_error_is_unconfirmed_even_if_the_model_says_nothing_about_it():
@@ -149,13 +149,13 @@ def test_worker_path(calls, expected):
     store.claim = RunClaim(run_id=store.claim.run_id, tenant_id=DEMO_A, attempt=1, lease_owner="w1",
                            ticket=store.claim.ticket, execution_profile="support")
     executor = MinimalRunExecutor(store, build_composer(configs), Scripted(calls, "I've opened a case."), lease_owner="w1")
-    assert executor.execute_next() and store.answer == expected
+    assert executor.execute_next() and store.answer == expected, "INV-V10-WORKER-CLAIM-WITHHELD"
 
 
 def test_a_case_does_not_back_another_case_identifier():
     a = agent([CASE], "Case case_999999 has been created.")
     answer = a.run(ticket())
-    assert "case_999999" not in answer and next(iter(a.store.cases_snapshot())) in answer
+    assert "case_999999" not in answer and next(iter(a.store.cases_snapshot())) in answer, "INV-V17-IDENTIFIER-FROM-RECORD"
 
 
 def test_partial_success_does_not_back_the_claim():
@@ -179,7 +179,7 @@ def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
     a.run(ticket())
     a.client = Scripted([], "I've opened a new case about your new issue.")
     (case_id,) = a.store.cases_snapshot()
-    assert a.run(ticket()) == CASE_EARLIER_STATEMENT.format(ref=case_id)  # not denied, not "new"
+    assert a.run(ticket()) == CASE_EARLIER_STATEMENT.format(ref=case_id), "INV-V16-EARLIER-RUN-NOT-NEW"  # not denied, not "new"
 
 
 def test_the_identifier_of_an_earlier_record_may_be_quoted():
