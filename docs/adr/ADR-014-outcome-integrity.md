@@ -13,6 +13,12 @@ date: 2026-12-25
 
 ## Редакция 2 (предлагаемая, 2026-12-25)
 
+Вариант A+ одобрен владельцем (D63, `DEC-2026-0008`): два источника фактов — журнал текущего run и business store,
+соединяемые только проверенной проекцией. Независимое исследование, его возражения и найденные дефекты:
+`docs/hermes/ver-002/research/`. Формулировка редакции 1 «гарантия по построению» для Property Maintenance верна лишь в
+узком смысле (текст модели не попадает в ответ); область прогона, атрибуты записи и деградированный ответ она не
+покрывает (F8, F9, X3).
+
 **Принцип:** an agent must never claim an outcome that has not been achieved or verified.
 Intelligence proposes. Execution produces facts. Evidence establishes truth.
 

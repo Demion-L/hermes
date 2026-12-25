@@ -111,3 +111,22 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Decision:** The Property Maintenance result is accepted within the proven guarantee. HERMES-VER-001 is not finalized yet. The Outcome Integrity Principle is accepted; ADR-014 stays proposed. Heuristic filtering of free text is rejected as the main safety mechanism. Changing a frozen Core Contract needs separate approval of the specification. VERITAS is preparatory work of Epoch II Phase 04. The Outcome Journal lifecycle defect is to be fixed. Independent review is mandatory after implementation. No push before an additional audit and the owner's permission.
 **Consequences:** Architecture design only until the Architecture Approval Gate. Historical acceptance criteria are not changed.
 **Source:** `docs/hermes/ver-002/00-OWNER-DECISIONS.md`
+
+### DEC-2026-0008 — VERITAS II integration: owner decisions D63–D69
+
+**Date:** 2026-12-25
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** Two independent studies (architecture, adversarial) ended at the Architecture Approval Gate. Numbers D63–D69 are the owner's; the highest number previously found in this repository is D51, and D52–D62 do not occur in it.
+**Decision:**
+- **D63** Architecture variant A+ approved: capability level, frozen `hermes_core` unchanged. Two sources of facts: Run Outcome Journal (what happened in this run) and Business Store (what exists now), joined only by a Trusted Fact Projection. A `ContextVar` is allowed if isolation and lifecycle are proven; execution of a handler in the run's thread must not become an implicit guarantee for future runtimes.
+- **D64** TD-008 is fixed in a separate local commit before the main implementation.
+- **D65** English now, templates prepared for EN/FI/SV; FI is mandatory before commercial launch; English strings are not embedded in business logic.
+- **D66** Library, worker and evaluation use one composition mechanism.
+- **D67** HOLD: open work orders are not disclosed without proven object-level authorization; access to a unit is not access to all its requests.
+- **D68** In VERITAS: unknown is not "no effect"; a confirmed effect is not reported as a failed operation because composition failed; fix what is fixable without extending Core; keep execution status, business outcome and response generation status apart. Separate Story (mandatory before commercial use of state-changing capabilities): durable business state, crash recovery, reconciliation, duplicate-effect protection, recovery after process loss.
+- **D69** Work continues under HERMES-VER-001. The first VERITAS result for Property Maintenance is accepted only as the fix of the IDEA-002 false promise, not as proof of full Outcome Integrity.
+
+**Consequences:** DEC-2026-0007 item "accepted within the proven guarantee" is narrowed by D69. Stop at the Contract Integration Gate after I1; I2 and I3 need separate permission. No push, no finalization.
+**Source:** owner brief "OPERATION VERITAS II — Architecture Integration & Shared Outcome Foundation"
