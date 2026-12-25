@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0029",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python -m evaluation.runner --dataset evaluation/datasets/support_cases.json --mode fake --fail-on-mismatch --output /tmp/claude-1000/s/812800799745/scratchpad/eval-support_cases-fake.json",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-25T10:31:20.892Z",
+  "gitHead": "e08d791479658f4e86f160a5018b70e3557bbc61",
+  "dirty": false,
+  "note": null,
+  "durationMs": 857
+}
