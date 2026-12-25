@@ -23,7 +23,9 @@ referenced_by:
 
 ## Current Story
 
-No active story recorded.
+**Story:** HERMES-VER-001 — Outcome Integrity
+
+OPERATION VERITAS (2026-12-25), план — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 
@@ -40,8 +42,7 @@ Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration**
 ## Current Operational Focus
 
 HERMES (бывший SupportOps Agent). Epoch II: фазы E2-00…E2-03 завершены, E2-04 не начата и без решения владельца не
-начинается. Идёт операция HERMES-GOV-001 — восстановление документации и governance; бизнес-код не меняется
-(`docs/hermes/gov-001/`).
+начинается. Идёт операция VERITAS (HERMES-VER-001): достоверность утверждений о результатах действий.
 
 Что финализировано — только по `memory/working/story-index.md`. Missions — по `monolith mission list`.
 
