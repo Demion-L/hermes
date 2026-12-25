@@ -9,7 +9,7 @@ authority: proposal
 **Story ID:** HERMES-VER-001
 **Title:** Outcome Integrity
 **Phase:** не назначена (место в Roadmap определяет владелец)
-**Status:** IN PROGRESS
+**Status:** IN PROGRESS — работы выполнены, ждут приёмки владельцем (`docs/hermes/ver-001/00-REPORT.md`)
 **Authority:** поручение владельца «OPERATION VERITAS», 2026-12-25
 
 ## Purpose
@@ -26,13 +26,13 @@ IDEA-006; approval workflow; реальные уведомления и напр
 интеграции; изменение замороженных контрактов `hermes_core` / `hermes_tenancy` без отдельного решения владельца.
 
 ## Acceptance Criteria
-- [ ] Ни один ответ Property Maintenance не заявляет неподтверждённое действие, уведомление или срок.
-- [ ] Статус «выполнено» происходит только из доверенного execution path.
-- [ ] Обязательные сценарии поручения (раздел 7) покрыты тестами в library и worker paths.
-- [ ] Отрицательные контроли обнаруживают ложные утверждения.
-- [ ] Исторические recordings и datasets не изменены.
-- [ ] Независимый review завершён; полный regression suite с PostgreSQL проходит.
-- [ ] Границы гарантии описаны.
+- [x] Ни один ответ Property Maintenance не заявляет неподтверждённое действие, уведомление или срок.
+- [x] Статус «выполнено» происходит только из доверенного execution path.
+- [x] Обязательные сценарии поручения (раздел 7) покрыты тестами в library и worker paths.
+- [x] Отрицательные контроли обнаруживают ложные утверждения.
+- [x] Исторические recordings и datasets не изменены.
+- [x] Независимый review завершён; полный regression suite с PostgreSQL проходит.
+- [x] Границы гарантии описаны.
 
 ## Missions
 VER-M00 координация и реализация; VER-M01 независимый review.

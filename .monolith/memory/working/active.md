@@ -25,7 +25,8 @@ referenced_by:
 
 **Story:** HERMES-VER-001 — Outcome Integrity
 
-OPERATION VERITAS (2026-12-25), план — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
+Работы выполнены, ждут приёмки владельцем (OPERATION VERITAS, 2026-12-25); отчёт — `docs/hermes/ver-001/00-REPORT.md`, план —
+`.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 

@@ -20,6 +20,8 @@ Tracks intentional technical debt to prevent accidental "fixing" of accepted tra
 | TD-003 | The SupportOps capability imports the private `_failure_code` of the core (`src/hermes_capabilities/supportops/capability.py`, re-used by `agent.py`), so a core internal is an undeclared dependency of a capability | not accepted yet (recorded 2026-12-24, HERMES-GOV-001) | Core is frozen by tagged contracts (ADR-008); changing it needs an owner decision. |
 | TD-004 | IDEA-009: several business-effect assertions became vacuous in the tenant-store migration (E2P03-05). **Priority:** restore before further changes to authority or business stores | resolved 2026-12-25 | Lost regression coverage, no behaviour defect found. Restored by HERMES-VIG-001 (`docs/hermes/vig-001/00-REPORT.md`), accepted by the owner 2026-12-25 (IDEA-009 implemented). |
 | TD-005 | IDEA-008: two static guards (refund day limits, layering inside SupportOps) do not see the extracted capability | resolved 2026-12-25 | Restored by HERMES-VIG-001 (`docs/hermes/vig-001/00-REPORT.md`), accepted by the owner 2026-12-25 (IDEA-008 implemented). Static limits remain: `docs/hermes/vig-001/00-REPORT.md`, section 9. |
+| TD-006 | SupportOps free-text claim filter is a keyword heuristic: most novel phrasings of a false action claim pass, some true text is hidden (ADR-014). **Priority:** owner decision before a live model is used | open 2026-12-25 | A false claim can reach a customer. In Demo Mode the model is fake. Options: no model text, or a changed composer contract. |
+| TD-007 | `ActionLedger` is never pruned: it grows with the number of tickets while a tenant composition lives | open 2026-12-25 | Memory only; business stores are in memory too. |
 
 ---
 
@@ -41,3 +43,4 @@ Not confirmed debt: documented symptoms that need reproduction first.
 | ID | Description | Source | State |
 | --- | --- | --- | --- |
 | OBS-001 | Intermittent `StorageUnavailable` in a full PostgreSQL test run (the module passes on its own) | `docs/hermes/gov-001/ACTIVE-LOG-ARCHIVE.md` (2026-11-28) | Not reproduced in the runs those sources mention; not re-checked on 2026-12-24 |
+| OBS-002 | `test_defect_is_reached_and_detected[disabled_tenant_not_refused]` (security_eval, PG) failed once in a full run, then passed alone and in later full runs | HERMES-VER-001, 2026-12-25 | Not reproduced; cause not investigated |
