@@ -26,6 +26,7 @@ from hermes_capabilities.outcomes import (
     Provenance,
     Reading,
     StoredRecord,
+    Subject,
     journal_of,
     journal_scope,
 )
@@ -36,12 +37,13 @@ from hermes_capabilities.property_maintenance.capability import (
 )
 from hermes_capabilities.property_maintenance.models import MaintenanceRequest
 from hermes_capabilities.property_maintenance.store import PropertyStore
+from hermes_capabilities.property_maintenance.store import StoreTenantMismatch as PropertyTenantMismatch
 from hermes_capabilities.supportops.capability import SupportComposer
 from hermes_core.registry import CapabilityRegistry
 from hermes_core.runtime import AgentRuntime
 from hermes_core.tools import ToolSpec
 from hermes_core.trace import AgentRunStatus
-from supportops_agent.business.store import SupportStore
+from supportops_agent.business.store import StoreTenantMismatch, SupportStore
 
 from .scripted import Scripted
 from .test_supportops_outcomes import CASE, agent, ticket
@@ -243,6 +245,34 @@ def test_the_store_is_read_lazily_once_and_never_for_another_tenant():
 def test_without_a_grant_nothing_is_read():
     journal = OutcomeRecorder("cap").begin(TRUSTED, ("who", "what"))
     assert journal.project().on_record is None and journal.on_record("t") == (), "INV-NO-GRANT"
+
+
+@pytest.mark.parametrize("domain", ["support", "property"])
+def test_a_store_reader_itself_refuses_another_tenant(domain):
+    from hermes_capabilities.property_maintenance.records import records_of_request
+    from hermes_capabilities.supportops.capability import _cases_on_record
+
+    subject = Subject(("a", "b"), "t2")
+    if domain == "support":
+        store = SupportStore(tenant_id="t1")
+        with pytest.raises(StoreTenantMismatch):
+            _cases_on_record(store, subject)
+            pytest.fail("INV-STORE-TENANT-SUPPORT")
+    else:
+        store = PropertyStore(tenant_id="t1")
+        with pytest.raises(PropertyTenantMismatch):
+            records_of_request(store, frozenset(), subject)
+            pytest.fail("INV-STORE-TENANT-PROPERTY")
+
+
+def test_a_closed_journal_takes_no_record_from_a_copied_context():
+    calls = []
+    recorder, handler = tool({"ref": "R-1"}, calls=calls)
+    journal = recorder.begin(TRUSTED, ("who", "what"))
+    copied = contextvars.copy_context()  # still has the binding after close()
+    journal.close()
+    copied.run(handler, who="s", what="r1")
+    assert calls and not journal.records, "INV-CLOSED-JOURNAL"
 
 
 @pytest.mark.parametrize("allowed", [{"lookup_order"}, set()])

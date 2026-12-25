@@ -12,6 +12,7 @@ EX = "src/hermes_service/execution/executor.py"
 MSG = "src/hermes_capabilities/messages.py"
 F = "tests/outcome_integrity/test_foundation.py::"
 R = "tests/outcome_integrity/test_case_repeat.py::"
+A = "tests/outcome_integrity/test_a1_matrix.py::"
 
 
 def m(id, guarantee, path, old, new, tests, invariant, raised="AssertionError"):
@@ -23,7 +24,7 @@ MUTANTS = [
     m("F01-unknown-as-failed", "unknown is not failed", OUT,
       "                reading = Reading.unknown()\n            journal._finish", "                reading = Reading.failed()\n            journal._finish",
       [F + "test_a_reader_that_fails_or_answers_nonsense_is_unknown"], "INV-UNKNOWN-NOT-FAILED"),
-    m("F02-attempt-is-completion", "an attempt is not a completion", OUT,
+    m("F02-unreturned-as-failed", "an unreturned call reads unknown, not failed", OUT,
       "Execution.NOT_RETURNED, Outcome.UNKNOWN, MappingProxyType({}),", "Execution.NOT_RETURNED, Outcome.FAILED, MappingProxyType({}),",
       [F + "test_states"], "INV-STATE"),
     m("F03-any-string-is-a-fact", "free text is never a fact", OUT,
@@ -81,4 +82,24 @@ MUTANTS = [
     m("F19-miswired-subject-silent", "a tool bound to other keys reads unknown", OUT,
       "                    journal._missed.add(operation)  # e.g.", "                    pass  # e.g.",
       [F + "test_a_call_that_is_not_this_runs_is_not_recorded_and_still_reaches_the_handler"], "INV-FOREIGN-SUBJECT"),
+    m("F20-a1-false-denial", "A-1: an unresolved attempt is never read as \"existed before\"", OUT,
+      "existing=() if unresolved else tuple(", "existing=tuple(",
+      [A + "test_retry_after_the_exception"], "INV-NO-FALSE-DENIAL"),
+    m("F21-missed-call-before-run", "an unobserved attempt also leaves creation time unknown", OUT,
+      "existing=() if unresolved else tuple(",
+      "existing=() if any(r.outcome is Outcome.UNKNOWN for r in entries) else tuple(",
+      [A + "test_an_unobserved_attempt_also_leaves_the_time_unknown"], "INV-MISSED-NOT-BEFORE"),
+    m("F22-confirmed-effect-hidden", "a confirmed record is named next to an unresolved attempt", SO,
+      "refs = report.refs if replaces_model_text or report.unknown else ()",
+      "refs = report.refs if replaces_model_text else ()",
+      [A + "test_retry_after_the_exception_with_shown_model_text"], "INV-EFFECT-NOT-HIDDEN"),
+    m("F23-support-store-read-any-tenant", "review N03: the SupportOps store reader refuses a foreign tenant", SO,
+      "    store.require_tenant(subject.tenant)\n", "",
+      [F + "test_a_store_reader_itself_refuses_another_tenant"], "INV-STORE-TENANT-SUPPORT", "Failed"),
+    m("F24-property-store-read-any-tenant", "review N02: the Property store reader refuses a foreign tenant", PM,
+      "    store.require_tenant(subject.tenant)\n", "",
+      [F + "test_a_store_reader_itself_refuses_another_tenant"], "INV-STORE-TENANT-PROPERTY", "Failed"),
+    m("F25-closed-journal-records", "review N11: a closed journal takes no records", OUT,
+      "if self._closed or self.subject != subject:", "if self.subject != subject:",
+      [F + "test_a_closed_journal_takes_no_record_from_a_copied_context"], "INV-CLOSED-JOURNAL"),
 ]
