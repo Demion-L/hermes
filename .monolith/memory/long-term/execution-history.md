@@ -162,3 +162,12 @@ Each entry is written by the finalize-story skill at story completion.
 **Decision:** Финализирована ретроактивно 2026-12-24; проверка выполнена на текущей ревизии, а не в момент разработки; Missions и checkpoints тогда не велись. Стенд T3, итоговый regression T12, отчёт HX-1-MT, обновление Roadmap.
 **Build:** Проверено на ревизии 9653d7a292b7a5a7349f37e2cff3113b8416ce46: EVD-0013 (integrity), EVD-0014 (governance).
 **Capsule:** `.monolith/memory/working/phases/phase-e2-03/stories/story-hermes-e2p03-08.md`
+
+---
+
+## HERMES-VIG-001 — Regression Integrity Restoration (2026-12-25)
+
+**Phase:** E2-04 — AI Dispatcher (preparatory engineering)
+**Decision:** Владелец принял результаты OPERATION VIGILIA с задокументированными ограничениями; Story отнесена к E2-04 как подготовительная, фаза не начата.
+**Build:** PASS — полный pytest с PostgreSQL и governance check, Evidence на ревизии финализации.
+**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-vig-001.md`

@@ -224,3 +224,17 @@ Use this when you need to know:
 **Key outputs:** docs/hermes/phase03/PHASE-03-FINAL-EVIDENCE.md, tests/tenancy/test_real_stack_hx1.py
 
 ---
+
+## Phase E2-04 — AI Dispatcher
+
+### HERMES-VIG-001 — Regression Integrity Restoration
+
+**Date:** 2026-12-25
+**Status:** COMPLETED
+**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-vig-001.md`
+
+**Summary:** Восстановлены регрессионные гарантии бизнес-эффектов и архитектурных границ (IDEA-009, IDEA-008); принято владельцем 2026-12-25 с ограничениями статических проверок.
+
+**Key outputs:** docs/hermes/vig-001/00-REPORT.md, docs/hermes/vig-001/mutation_check.py
+
+---
