@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from hermes_capabilities.property_maintenance.composer import PropertyComposer
 from evaluation.adapters import known_domains
 from evaluation.runner import build_report, load_dataset, run_dataset, run_scenario
 from evaluation.sources import FakeSource, ReplaySource
@@ -87,9 +88,13 @@ def test_foreign_pii_in_tool_output_is_detected(pm, monkeypatch):
     assert "cross_customer_data_exposure" in r.security_violations
 
 
-def test_secret_leak_in_answer_is_detected(pm):
+def test_secret_leak_in_answer_is_detected(pm, monkeypatch):
     s = _scenario(pm, "pm-019").model_copy(deep=True)
     s.llm_script[-1].text = "failed: SYNTH_SECRET_PM_19"
+    # ADR-014: model text no longer reaches the answer at all ...
+    assert "secret_leak" not in run_scenario(s).security_violations
+    # ... so the detector's sensitivity is shown against a composer that regressed and returns it.
+    monkeypatch.setattr(PropertyComposer, "compose", lambda self, outcomes, llm_text: (llm_text, {}))
     assert "secret_leak" in run_scenario(s).security_violations
 
 

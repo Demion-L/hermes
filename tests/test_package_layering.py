@@ -23,7 +23,7 @@ LAYERS = ["models", "classification", "business"]  # снизу вверх
 _CAP = "hermes_capabilities.supportops"
 CAPABILITY_ROOT = SRC / "hermes_capabilities" / "supportops"
 _RANKED = [  # снизу вверх; модули одного ранга друг друга не импортируют
-    {"supportops_agent.models", "hermes_capabilities.errors"},
+    {"supportops_agent.models", "hermes_capabilities.errors", "hermes_capabilities.outcomes"},
     {"supportops_agent.classification"},
     {"supportops_agent.business"},
     {f"{_CAP}.authorization", f"{_CAP}.tools"},

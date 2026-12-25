@@ -246,7 +246,9 @@ def test_tool_outage_is_surfaced_to_customer_without_crashing_the_run(monkeypatc
 
     answer = agent.run(ticket)
 
-    assert "escalated" in answer
+    # ADR-014: nothing was escalated, so the model's claim is withheld and replaced by the fact.
+    assert "escalated" not in answer
+    assert "no support case is confirmed" in answer
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
     tool_step = agent.last_run.steps[1]

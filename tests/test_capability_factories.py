@@ -74,7 +74,9 @@ def test_support_refund_evaluation_setting_toggles_the_step():
     scope = make_provider().scope_for(TENANT_A)
     on = FACTORIES[0].build({"refund_evaluation": True}, scope)
     off = FACTORIES[0].build({"refund_evaluation": False}, scope)
-    assert off.composer is None and on.composer is not None
+    assert [s.name for s in on.pre_steps] == ["action_subject", "refund_evaluation"]
+    assert [s.name for s in off.pre_steps] == ["action_subject"]
+    assert off.composer._refund is None and on.composer._refund is not None
 
 
 @pytest.mark.parametrize("settings", [{"x": 1}, {"max_steps": 3}, "x", None])
