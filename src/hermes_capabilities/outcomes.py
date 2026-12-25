@@ -59,7 +59,14 @@ class ActionLedger:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._attempts: dict[tuple[str, tuple[str, ...]], list[tuple[Outcome, str]]] = {}
+        self._attempts: dict[tuple[str, tuple[str, ...]], list[tuple[int, Outcome, str]]] = {}
+        self._sequence = 0
+
+    def mark(self) -> int:
+        """Position to pass as ``since`` to see only the attempts made after this call."""
+
+        with self._lock:
+            return self._sequence
 
     def observe(
         self,
@@ -87,7 +94,9 @@ class ActionLedger:
             with self._lock:
                 attempts = self._attempts.setdefault((action, subject), [])
                 index = len(attempts)
-                attempts.append((Outcome.UNKNOWN, ""))  # stays if the handler raises
+                self._sequence += 1
+                number = self._sequence
+                attempts.append((number, Outcome.UNKNOWN, ""))  # stays if the handler raises
             result = handler(**kwargs)
             try:
                 ref = completed_ref(result)
@@ -100,18 +109,18 @@ class ActionLedger:
             except Exception:  # noqa: BLE001 - an unreadable answer is not a confirmation
                 entry = (Outcome.UNKNOWN, "")
             with self._lock:
-                attempts[index] = entry
+                attempts[index] = (number, *entry)
             return result
 
         return dataclasses.replace(spec, handler=observed)
 
-    def report(self, action: str, subject: object) -> ActionReport:
+    def report(self, action: str, subject: object, *, since: int = 0) -> ActionReport:
         """Report for one subject. A missing or malformed subject is UNKNOWN, never a confirmation."""
 
         if not (isinstance(subject, tuple) and subject and all(isinstance(p, str) and p for p in subject)):
             return ActionReport(unknown=True)
         with self._lock:
-            attempts = list(self._attempts.get((action, subject), ()))
+            attempts = [(o, r) for n, o, r in self._attempts.get((action, subject), ()) if n > since]
         refs = tuple(dict.fromkeys(ref for outcome, ref in attempts if outcome is Outcome.COMPLETED))
         return ActionReport(
             refs=refs,
@@ -125,47 +134,67 @@ class ActionLedger:
 
 _WHO = r"(technician|engineer|plumber|electrician|courier|team|manager|agent|specialist|someone|somebody|colleague|help)"
 _RECORD = r"(case|ticket|work order|request|complaint|claim|escalation)"
-_DONE = r"(created|opened|filed|raised|logged|submitted|registered|recorded|escalated|forwarded|passed)"
+_DONE = r"(created|opened|filed|raised|logged|submitted|registered|recorded|escalated|flagged|referred|forwarded|passed)"
+# between a record noun and the verb: anything inside one sentence that is not a negation
+_GAP = r"(?:(?!\b(?:not|no|never)\b|n't|\bне\b)[^.!?\n]){0,60}?"
+_VISIT = r"(arrive|call|contact|visit|come|be there|be with you|reach out|fix|repair|respond|follow up)"
+_RU_WHO = r"(мастер|техник|специалист|бригад|сантехник|электрик|инженер|курьер|менеджер|сотрудник)"
 
-# Nothing in the platform notifies, dispatches or schedules, so these are never confirmable.
+# Nothing in the platform notifies, dispatches, schedules, refunds or changes orders.
 _NEVER_CONFIRMABLE = (
-    r"\b(notified|informed|alerted|paged|dispatched|dispatching)\b",
+    r"\b(notified|informed|alerted|paged|dispatched|dispatching|en route)\b",
     r"\b(we|i)('ve| have| has)?( already| just)? (contacted|called|emailed|messaged|texted|sent)\b",
     rf"\b{_WHO}\b[^.!?\n]{{0,40}}\b(contacted|called|sent|assigned|scheduled|booked)\b",
     rf"\b{_WHO}\b[^.!?\n]{{0,40}}\bon (the|their|its|his|her) way\b",
-    rf"\b{_WHO}('ll| will| is going to| is coming| are coming)\b",
-    r"\b(we|i)('ll| will) (arrive|call|contact|reach out|send|be there|be with you|fix|visit|follow up|respond)\b",
-    r"\b(will|to) (arrive|be resolved|be fixed|be repaired)\b",
-    # no tool can refund, cancel, change or ship anything
-    r"\brefund (has been |was |is )?(already )?(issued|processed|approved|sent|completed)\b",
+    rf"\b{_WHO}('ll| will| is going to) (\w+ly )?{_VISIT}\b",
+    rf"\b{_WHO} (is|are) coming\b",
+    rf"\b(we|i)('ll| will) ({_VISIT}|send)\b",
+    r"\b(problem|issue|fault|leak) will be (resolved|fixed|repaired)\b",
+    r"\b(escalated|flagged|referred|forwarded)\b[^.!?\n]{0,30}\bto (the )?police\b",
+    r"\brefund( has been| have been| was| is)?( now| already| successfully)* (issued|processed|approved|sent|completed|submitted|initiated)\b",
+    r"\brefund is (on (its|the) way|coming)\b",
     r"\b(we|i)('ve| have| has)?( already| just)? (refunded|cancelled|canceled|changed|updated|shipped|replaced|reset)\b",
+    r"\b(issued|processed|approved|submitted|initiated|filed|arranged)\b (a |an |the |your )?(full |partial )?"
+    r"(refund|replacement|cancellation|insurance claim)\b",
+    r"\b(order|subscription) (has|have) been (successfully )?(cancelled|canceled|refunded|changed|updated)\b",
     r"(мы |я )(вернули|вернул|отменил|отменили|изменил|изменили)\b",
-    r"возврат\s+(уже\s+)?(оформлен|выполнен|произвед[её]н|одобрен|отправлен)",
+    r"\bзаказ (уже |успешно )?отмен[её]н\b",
+    r"возврат(?:(?!\bне\b)[^.!?\n]){0,20}?(оформлен|выполнен|произвед[её]н|одобрен|отправлен)",
+    r"(оформил|выполнил|произв[её]л|одобрил)(а|и)? возврат",
     r"уведом(ил|лен|лён|им)",
     r"опове(стил|щен|щён)",
-    r"(мастер|техник|специалист|бригад|сантехник|электрик|менеджер|сотрудник)[а-яё]*[^.!?\n]{0,40}"
-    r"(выехал|выехала|приед|прибуд|направлен|отправлен|в пути|свяж|перезвон)",
-    r"(свяжемся|перезвоним|приедем|выехали|направили|отправили|направил[а]?|отправил[а]?)\b",
+    r"сообщил(а|и)? (менеджер|команд|специалист|мастер|техник)",
+    rf"{_RU_WHO}[а-яё]*[^.!?\n]{{0,40}}?(выехал|приед|прибуд|направлен|отправлен|в пути|свяж|перезвон)",
+    r"(свяж(емся|утся|ется)|перезвон(им|ят|ит)|приед(ем|ет|ут)|выехал(а|и)?)\b",
+    rf"(направил|отправил)(а|и)? ((к )?(вам )?{_RU_WHO}|уведомлени|сообщени|запрос|жалоб)",
 )
 
 # Confirmable by a record of the action: allowed only when that record is confirmed.
 _NEEDS_RECORD = (
-    rf"\b{_RECORD}\b[^.!?\n]{{0,60}}\b{_DONE}\b",
+    rf"\b{_RECORD}\b{_GAP}\b{_DONE}\b",
     rf"\b(we|i)('ve| have| has)?( already| just)? {_DONE}\b",
     rf"\b{_DONE}\b (a |an |the |your |this )(new |support )?{_RECORD}\b",
-    r"(заявк|обращени|кейс|наряд|тикет)[а-яё]*[^.!?\n]{0,60}(создан|открыт|зарегистрирован|передан|принят|оформлен)",
+    rf"(заявк|обращени|кейс|наряд|тикет)[а-яё]*{_GAP}(создан|открыт|зарегистрирован|передан|принят|оформлен)",
+    r"\b(case|ticket) is (now |already )?open\b",
     r"(создал|открыл|зарегистрировал|оформил|передал|эскалировал)(а|и)?\b",
-    r"(создана|создан|открыта|зарегистрирована|оформлена)\s+(новая\s+)?(заявк|обращени|кейс)",
+    r"(?<!не )(создана|создан|открыта|зарегистрирована|оформлена)\s+(новая\s+)?(заявк|обращени|кейс)",
 )
 
 _NEVER_RE = re.compile("|".join(_NEVER_CONFIRMABLE))
 _RECORD_RE = re.compile("|".join(_NEEDS_RECORD))
+_NEGATED_RE = re.compile(rf"\bno (new )?(support )?{_RECORD}\b")
+_CASE_ID_RE = re.compile(r"\bcase[-_][0-9a-z]*\d[0-9a-z]*")
 
 
-def claims_unconfirmed_action(text: str, *, record_confirmed: bool) -> bool:
-    """True if ``text`` appears to assert an outcome the application cannot confirm (heuristic)."""
+def claims_unconfirmed_action(text: str, *, record_confirmed: bool, confirmed_refs: tuple[str, ...] = ()) -> bool:
+    """True if ``text`` appears to assert an outcome the application cannot confirm (heuristic).
+
+    A quoted case identifier must be one of ``confirmed_refs``.
+    """
 
     normalized = re.sub(r"[ \t]+", " ", (text or "").replace("’", "'")).casefold()
     if _NEVER_RE.search(normalized):
         return True
-    return not record_confirmed and bool(_RECORD_RE.search(normalized))
+    if set(_CASE_ID_RE.findall(normalized)) - {ref.casefold() for ref in confirmed_refs}:
+        return True
+    return not record_confirmed and bool(_RECORD_RE.search(_NEGATED_RE.sub("", normalized)))

@@ -43,11 +43,10 @@ def _work_order_lines(normal: ActionReport, emergency: ActionReport) -> list[str
     lines += [f"Emergency work order {ref} is recorded for your unit." for ref in emergency.refs]
     if normal.unknown or emergency.unknown:
         lines.append("I could not confirm whether a work order was created.")
+    elif normal.failed or emergency.failed:
+        lines.append("An attempt to create a work order failed.")
     elif not (normal.completed or emergency.completed):
-        if normal.failed or emergency.failed:
-            lines.append("A work order could not be created.")
-        else:
-            lines.append("No work order is confirmed for this request.")
+        lines.append("No work order is confirmed for this request.")
     return lines
 
 
@@ -58,7 +57,7 @@ def _escalation_lines(report: ActionReport) -> list[str]:
         return ["I could not confirm whether your request was recorded for escalation."]
     if report.failed:
         return ["Your request could not be recorded for escalation."]
-    return ["No escalation is recorded."]
+    return ["No escalation is confirmed for this request."]
 
 
 def compose_final_answer(

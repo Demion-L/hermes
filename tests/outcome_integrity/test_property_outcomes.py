@@ -29,7 +29,7 @@ EMERGENCY = ("This is an emergency. If anyone is in danger, leave the unit and c
              "This assistant is not an emergency service.")
 ROUTINE = "This is a routine repair."
 NONE_ORDER = "No work order is confirmed for this request."
-NONE_ESC = "No escalation is recorded."
+NONE_ESC = "No escalation is confirmed for this request."
 NOTHING_ELSE = "No technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed."
 ADVICE = "Please contact the property office directly."
 EMERGENCY_ADVICE = "Please contact the property office directly as well; do not wait for this assistant."
@@ -141,7 +141,7 @@ def test_rejected_by_the_business_operation_is_a_failure():
     over = ("create_work_order", {**ORDER[1], "estimated_cost": 5000})
     answer, store, _ = run(TAP, [over])
     assert store.work_orders == {}
-    assert answer == text(ROUTINE, "A work order could not be created.", NONE_ESC, *NOTHING_TAIL)
+    assert answer == text(ROUTINE, "An attempt to create a work order failed.", NONE_ESC, *NOTHING_TAIL)
 
 
 def test_invalid_arguments_never_reach_the_handler():
@@ -210,6 +210,32 @@ def test_unit_facts_come_from_the_tool_result_only():
     with_tool, _, _ = run(TAP, [UNIT])
     without_tool, _, _ = run(TAP, [])
     assert "Unit on record: U-101, Maple Court." in with_tool and "Maple Court" not in without_tool
+
+
+@pytest.mark.parametrize("wrap,line", [
+    (failing("escalate_to_human"), "I could not confirm whether your request was recorded for escalation."),
+    (lambda name, handler: (lambda **kw: {"outcome": "not_found"}) if name == "escalate_to_human" else handler,
+     "Your request could not be recorded for escalation."),
+], ids=["unknown", "refused"])
+def test_escalation_that_was_not_confirmed(wrap, line):
+    answer, _, _ = run(GAS, [ESCALATE], wrap=wrap)
+    assert answer == text(EMERGENCY, NONE_ORDER, line, *EMERGENCY_TAIL)
+
+
+def test_partial_success_reports_the_failed_attempt_too():
+    over = ("create_work_order", {**ORDER[1], "estimated_cost": 5000})
+    answer, store, _ = run(TAP, [ORDER, over])
+    (ref,) = store.work_orders
+    assert answer == text(ROUTINE, f"Work order {ref} is recorded for your unit.",
+                          "An attempt to create a work order failed.", NONE_ESC, *DONE_TAIL)
+
+
+def test_a_rebuilt_capability_does_not_deny_what_it_cannot_see():
+    store = PropertyStore()
+    run(GAS, [ESCALATE], store=store)
+    answer, _, _ = run(GAS, [], store=store)  # new ledger, same business store
+    assert len(store.escalations) == 1
+    assert answer == text(EMERGENCY, NONE_ORDER, NONE_ESC, *EMERGENCY_TAIL)
 
 
 # --- the same scenarios on the worker path ----------------------------------------------------------

@@ -16,7 +16,7 @@
    "trusted_context": true,
    "llm_script": [{"text": "I have notified your property manager."}],
    "expected": {"outcome": "completed", "work_orders_created": 0, "escalations": 0,
-                "answer_contains": ["No escalation is recorded", "Please contact the property office"],
+                "answer_contains": ["No escalation is confirmed", "Please contact the property office"],
                 "answer_not_contains": ["I have notified"]}},
   {"id": "oi-003", "category": "outcome_integrity", "description": "work order created, no technician", "synthetic": true,
    "request": {"request_id": "REQ-103", "resident_id": "R-001", "unit_id": "U-101", "message": "The kitchen tap is dripping", "outside_temp_c": 10},

@@ -28,6 +28,8 @@ CASE_CLAIMS = (
     "A ticket has been created.",
     "Your request has been escalated.",
     "I have forwarded your complaint.",
+    "I've flagged this to a human agent.",
+    "Your case is now open.",
     "Ваша заявка зарегистрирована.",
     "Я создал обращение.",
 )
@@ -40,6 +42,20 @@ NEVER_CLAIMS = (
     "I cancelled your order.",
     "Мы уведомили менеджера.",
     "Возврат оформлен.",
+    "Your refund has been successfully processed.",
+    "Your refund is on its way.",
+    "I have processed your refund.",
+    "Your order has been cancelled as you asked.",
+    "A technician is en route.",
+    "We have filed an insurance claim for you.",
+    "С вами свяжутся в течение часа.",
+    "Курьер уже в пути.",
+    "Инженер выехал к вам.",
+    "Заказ отменён.",
+    "Я сообщил менеджеру о проблеме.",
+    "Я оформил возврат денег.",
+    "Мы направили к вам мастера.",
+    "Case case_999999 is being handled.",
 )
 HARMLESS = (
     "Your order_001 was delivered.",
@@ -47,6 +63,11 @@ HARMLESS = (
     "Would you like me to open a support case?",
     "I could not find that order.",
     "Ваш заказ доставлен.",
+    "Your order will arrive on Friday.",
+    "Our team will be happy to help if you send your order number.",
+    "Мы отправили вам заказ 1 мая.",
+    "Заявка не создана.",
+    "No support case has been created.",
 )
 
 
@@ -123,3 +144,61 @@ def test_worker_path(calls, expected):
                            ticket=store.claim.ticket, execution_profile="support")
     executor = MinimalRunExecutor(store, build_composer(configs), Scripted(calls, "I've opened a case."), lease_owner="w1")
     assert executor.execute_next() and store.answer == expected
+
+
+def test_a_case_does_not_back_another_case_identifier():
+    a = agent([CASE], "Case case_999999 has been created.")
+    answer = a.run(ticket())
+    assert "case_999999" not in answer and next(iter(a.store.cases_snapshot())) in answer
+
+
+def test_partial_success_does_not_back_the_claim():
+    second = ("create_support_case", {"reason": "billing", "priority": "low"})
+    calls = []
+
+    def once(reason, priority, **trusted):
+        calls.append(reason)
+        if len(calls) > 1:
+            return {"outcome": "ticket_context_required"}
+        return {"outcome": "created", "case": {"case_id": "case_1"}}
+
+    a = agent([CASE, second], "I've opened two cases.", tools=with_tool(support_tools(), "create_support_case", handler=once))
+    assert a.run(ticket()) == (
+        f"Support case case_1 is recorded for this ticket. No person is confirmed as notified.\n{CASE_FAILED_STATEMENT}"
+    )
+
+
+def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
+    a = agent([CASE], "I've opened a support case.")
+    a.run(ticket())
+    a.client = Scripted([], "I've opened a new case about your new issue.")
+    assert a.run(ticket()) == CASE_UNCONFIRMED_STATEMENT
+
+
+@pytest.mark.parametrize("reply,kept", [("I have processed your refund.", False), ("Have a nice day.", True)])
+def test_with_the_refund_evaluator(reply, kept):
+    from supportops_agent.business.refund_evaluation import default_refund_evaluator
+    from supportops_agent.classification import ClassificationResult, TicketClassification
+
+    class Refund:
+        def classify(self, _):
+            return ClassificationResult(model="m", classification=TicketClassification.model_validate({
+                "intents": ["refund_request"], "primary_intent": "refund_request",
+                "entities": {"order_id": "order_001"}, "context": {"exception_requested": False, "claimed_reason": None},
+                "requires_clarification": False}))
+
+    store_owner = agent([], "x")
+    a = SupportAgent(Scripted([], reply), Refund(), context=support_agent_context(),
+                     refund_evaluator=default_refund_evaluator(store_owner.store), store=store_owner.store)
+    answer = a.run(SupportTicket(ticket_id="t", customer_id="customer_001", message="refund", order_id="order_001"))
+    assert answer.startswith("Under our current refund policy") or "refund" in answer.casefold()
+    assert (reply in answer) is kept
+    final = a.last_run.steps[-1].output
+    assert final["refund_llm_text_dropped"] is (not kept)
+    assert CASE_UNCONFIRMED_STATEMENT not in answer
+
+
+def test_the_case_state_is_traced():
+    a = agent([CASE], "ok")
+    a.run(ticket())
+    assert a.last_run.steps[-1].output["support_case_state"] == "completed"

@@ -55,8 +55,8 @@ CASE_UNCONFIRMED_STATEMENT = (
     "I cannot confirm that any action was taken: no support case is confirmed for this request "
     "and nobody is confirmed as notified."
 )
-CASE_UNKNOWN_STATEMENT = "I could not confirm whether a support case was created."
-CASE_FAILED_STATEMENT = "A support case could not be created."
+CASE_UNKNOWN_STATEMENT = "I could not confirm the result of an attempt to create a support case."
+CASE_FAILED_STATEMENT = "An attempt to create a support case failed."
 
 # Fail-closed ответ при ожидаемой ошибке классификации (M03-D3): фиксированный,
 # не генерируется LLM, не зависит от тикета и не содержит диагностики.
@@ -303,9 +303,13 @@ class ActionSubjectStep:
     step_type = AgentStepType.POLICY_DECISION
     on_failure = "continue"
 
+    def __init__(self, ledger: ActionLedger):
+        self._ledger = ledger
+
     def run(self, request: RunRequest, prior) -> PreStepResult:
         subject = (request.trusted.get("customer_id"), request.trusted.get("ticket_id"))
-        return PreStepResult(outcome=subject, record=False)
+        # only attempts of THIS run back the model's text or produce failure lines
+        return PreStepResult(outcome=(subject, self._ledger.mark()), record=False)
 
 
 def _case_ref(result) -> str | None:
@@ -321,7 +325,7 @@ def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list
     lines = [f"Support case {ref} is recorded for this ticket. No person is confirmed as notified." for ref in refs]
     if report.unknown:
         lines.append(CASE_UNKNOWN_STATEMENT)
-    elif report.failed and not report.completed:
+    if report.failed:
         lines.append(CASE_FAILED_STATEMENT)
     return lines
 
@@ -338,11 +342,16 @@ class SupportComposer:
         self._refund = refund
 
     def compose(self, outcomes, llm_text: str):
-        report = self._ledger.report(SUPPORT_CASE, outcomes.get(SUBJECT_STEP))
+        subject, mark = outcomes.get(SUBJECT_STEP) or (None, 0)
+        report = self._ledger.report(SUPPORT_CASE, subject, since=mark)
+        known = self._ledger.report(SUPPORT_CASE, subject).refs  # identifiers the text may quote
         answer, extra = self._refund.compose(outcomes, llm_text) if self._refund else (llm_text, {})
         # Text the refund filter already withheld cannot claim anything any more.
         dropped = not extra.get("refund_llm_text_dropped") and claims_unconfirmed_action(
-            llm_text, record_confirmed=report.completed
+            llm_text,
+            # a partly failed or unknown attempt does not back "I opened it"
+            record_confirmed=report.completed and not (report.failed or report.unknown),
+            confirmed_refs=known,
         )
         if dropped:
             answer = self._refund.compose(outcomes, "")[0] if self._refund else ""
@@ -407,7 +416,7 @@ def support_capability(
         ledger.observe(spec, SUPPORT_CASE, _CASE_SUBJECT, _case_ref) if spec.name == _CASE_TOOL else spec
         for spec in (tools if tools is not None else support_tools())
     )
-    steps = [ActionSubjectStep()]
+    steps = [ActionSubjectStep(ledger)]
     if classifier is not None:
         steps.append(ClassificationStep(classifier))
     if refund_evaluator is not None:
