@@ -8,7 +8,7 @@ authority: proposal
 
 **Story ID:** HERMES-VER-001
 **Title:** Outcome Integrity
-**Phase:** не назначена (место в Roadmap определяет владелец)
+**Phase:** E2-04, подготовительная работа (решение владельца 2026-12-25, DEC-2026-0007)
 **Status:** IN PROGRESS — работы выполнены, ждут приёмки владельцем (`docs/hermes/ver-001/00-REPORT.md`)
 **Authority:** поручение владельца «OPERATION VERITAS», 2026-12-25
 

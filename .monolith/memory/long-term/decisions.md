@@ -100,3 +100,14 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Decision:** The historical scope of the four Stories is accepted with the deviations listed in the source. On 2026-12-24 the owner approved the Phase 02 Core Contracts as tagged `hermes-core-contracts-v1`. This is a new, retroactive approval and does not state that any approval took place during Phase 02.
 **Consequences:** IDEA-009 (lost security regression coverage) is to be done first, before further changes to authority or business stores. IDEA-008 is separate work. IDEA-002 and IDEA-006 block real use of Property Maintenance. None of this is implemented by HERMES-GOV-001.
 **Source:** `docs/hermes/gov-001/08-DECISION-OTHER-DEVIATIONS.md`
+
+### DEC-2026-0007 — Outcome Integrity accepted as a principle; Trusted Outcome Contract design allowed
+
+**Date:** 2026-12-25
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** HERMES-VER-001 showed that filtering SupportOps free text by keywords does not provide the guarantee.
+**Decision:** The Property Maintenance result is accepted within the proven guarantee. HERMES-VER-001 is not finalized yet. The Outcome Integrity Principle is accepted; ADR-014 stays proposed. Heuristic filtering of free text is rejected as the main safety mechanism. Changing a frozen Core Contract needs separate approval of the specification. VERITAS is preparatory work of Epoch II Phase 04. The Outcome Journal lifecycle defect is to be fixed. Independent review is mandatory after implementation. No push before an additional audit and the owner's permission.
+**Consequences:** Architecture design only until the Architecture Approval Gate. Historical acceptance criteria are not changed.
+**Source:** `docs/hermes/ver-002/00-OWNER-DECISIONS.md`

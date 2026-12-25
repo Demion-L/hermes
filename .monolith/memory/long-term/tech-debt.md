@@ -22,6 +22,7 @@ Tracks intentional technical debt to prevent accidental "fixing" of accepted tra
 | TD-005 | IDEA-008: two static guards (refund day limits, layering inside SupportOps) do not see the extracted capability | resolved 2026-12-25 | Restored by HERMES-VIG-001 (`docs/hermes/vig-001/00-REPORT.md`), accepted by the owner 2026-12-25 (IDEA-008 implemented). Static limits remain: `docs/hermes/vig-001/00-REPORT.md`, section 9. |
 | TD-006 | SupportOps free-text claim filter is a keyword heuristic: most novel phrasings of a false action claim pass, some true text is hidden (ADR-014). **Priority:** owner decision before a live model is used | open 2026-12-25 | A false claim can reach a customer. In Demo Mode the model is fake. Options: no model text, or a changed composer contract. |
 | TD-007 | `ActionLedger` is never pruned: it grows with the number of tickets while a tenant composition lives | open 2026-12-25 | Memory only; business stores are in memory too. |
+| TD-008 | `_case_ref` (supportops/capability.py) does not know `already_exists`: a repeated case creation is reported to the customer as a failed attempt although the case exists. **Priority:** first implementation package (ver-002/07, I0) | open 2026-12-25 | The application states something false. Found by the VERITAS II analysis, reproduced; missed by tests and both reviews of HERMES-VER-001. |
 
 ---
 
