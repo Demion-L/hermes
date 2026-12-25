@@ -59,6 +59,10 @@ CASE_EARLIER_STATEMENT = (
     "Support case {ref} is on record for this ticket. I cannot confirm any other action, "
     "and nobody is confirmed as notified."
 )
+CASE_EXISTING_STATEMENT = (
+    "Support case {ref} was already on record for this ticket; no new case was created. "
+    "No person is confirmed as notified."
+)
 CASE_UNKNOWN_STATEMENT = "I could not confirm the result of an attempt to create a support case."
 CASE_FAILED_STATEMENT = "An attempt to create a support case failed."
 
@@ -316,17 +320,33 @@ class ActionSubjectStep:
         return PreStepResult(outcome=(subject, self._ledger.mark()), record=False)
 
 
+# The complete vocabulary of the ``create_support_case`` handler. Anything else is unknown.
+_CASE_CONFIRMED = frozenset({"created", "already_exists"})
+_CASE_REFUSED = frozenset({"ticket_context_required", "identity_verification_required"})
+
+
 def _case_ref(result) -> str | None:
-    if result["outcome"] not in ("created", "existing"):
+    if result["outcome"] in _CASE_REFUSED:
         return None
+    if result["outcome"] not in _CASE_CONFIRMED:
+        raise ValueError("unrecognised answer")  # the ledger records UNKNOWN
     return result["case"]["case_id"]
+
+
+def _case_existed(result) -> bool:
+    return result["outcome"] == "already_exists"
 
 
 def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list[str]:
     """Facts to add. A plain success adds nothing unless model text was withheld."""
 
     refs = report.refs if replaces_model_text else ()
-    lines = [f"Support case {ref} is recorded for this ticket. No person is confirmed as notified." for ref in refs]
+    lines = [
+        CASE_EXISTING_STATEMENT.format(ref=ref)
+        if ref in report.existing
+        else f"Support case {ref} is recorded for this ticket. No person is confirmed as notified."
+        for ref in refs
+    ]
     if report.unknown:
         lines.append(CASE_UNKNOWN_STATEMENT)
     if report.failed:
@@ -354,7 +374,7 @@ class SupportComposer:
         dropped = not extra.get("refund_llm_text_dropped") and claims_unconfirmed_action(
             llm_text,
             # a partly failed or unknown attempt does not back "I opened it"
-            record_confirmed=report.completed and not (report.failed or report.unknown),
+            record_confirmed=len(report.refs) > len(report.existing) and not (report.failed or report.unknown),
             confirmed_refs=known,
         )
         if dropped:
@@ -418,7 +438,9 @@ def support_capability(
 
     ledger = ActionLedger()  # one per built capability
     observed = tuple(
-        ledger.observe(spec, SUPPORT_CASE, _CASE_SUBJECT, _case_ref) if spec.name == _CASE_TOOL else spec
+        ledger.observe(spec, SUPPORT_CASE, _CASE_SUBJECT, _case_ref, _case_existed)
+        if spec.name == _CASE_TOOL
+        else spec
         for spec in (tools if tools is not None else support_tools())
     )
     steps = [ActionSubjectStep(ledger)]

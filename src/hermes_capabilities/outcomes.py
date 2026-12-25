@@ -42,6 +42,7 @@ class ActionReport:
     completed: bool = False
     failed: bool = False
     unknown: bool = False
+    existing: tuple[str, ...] = ()  # those of ``refs`` that no attempt created: they were there before
 
     @property
     def state(self) -> Outcome:
@@ -59,7 +60,7 @@ class ActionLedger:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._attempts: dict[tuple[str, tuple[str, ...]], list[tuple[int, Outcome, str]]] = {}
+        self._attempts: dict[tuple[str, tuple[str, ...]], list[tuple[int, Outcome, str, bool]]] = {}
         self._sequence = 0
 
     def mark(self) -> int:
@@ -74,13 +75,15 @@ class ActionLedger:
         action: str,
         subject_params: tuple[str, ...],
         completed_ref: Callable[[Mapping[str, object]], str | None],
+        existed: Callable[[Mapping[str, object]], bool] = lambda _result: False,
     ) -> ToolSpec:
         """Copy of ``spec`` whose handler records its own outcome.
 
         ``subject_params`` name handler kwargs that must be ``trusted_params`` of the tool: they are
         injected by the executor after the model arguments, so the model cannot choose the subject.
         ``completed_ref`` returns the record reference when the handler's answer confirms the record,
-        ``None`` when the answer says nothing was done.
+        ``None`` when the answer says nothing was done. ``existed`` tells a confirmed record that was
+        already there from one this call created.
         """
 
         if not set(subject_params) <= set(spec.trusted_params):
@@ -96,18 +99,18 @@ class ActionLedger:
                 index = len(attempts)
                 self._sequence += 1
                 number = self._sequence
-                attempts.append((number, Outcome.UNKNOWN, ""))  # stays if the handler raises
+                attempts.append((number, Outcome.UNKNOWN, "", False))  # stays if the handler raises
             result = handler(**kwargs)
             try:
                 ref = completed_ref(result)
                 if ref is None:
-                    entry = (Outcome.FAILED if isinstance(result, Mapping) else Outcome.UNKNOWN, "")
+                    entry = (Outcome.FAILED if isinstance(result, Mapping) else Outcome.UNKNOWN, "", False)
                 elif isinstance(ref, str) and ref:
-                    entry = (Outcome.COMPLETED, ref)
+                    entry = (Outcome.COMPLETED, ref, existed(result))
                 else:
-                    entry = (Outcome.UNKNOWN, "")
+                    entry = (Outcome.UNKNOWN, "", False)
             except Exception:  # noqa: BLE001 - an unreadable answer is not a confirmation
-                entry = (Outcome.UNKNOWN, "")
+                entry = (Outcome.UNKNOWN, "", False)
             with self._lock:
                 attempts[index] = (number, *entry)
             return result
@@ -120,13 +123,15 @@ class ActionLedger:
         if not (isinstance(subject, tuple) and subject and all(isinstance(p, str) and p for p in subject)):
             return ActionReport(unknown=True)
         with self._lock:
-            attempts = [(o, r) for n, o, r in self._attempts.get((action, subject), ()) if n > since]
-        refs = tuple(dict.fromkeys(ref for outcome, ref in attempts if outcome is Outcome.COMPLETED))
+            attempts = [(o, r, e) for n, o, r, e in self._attempts.get((action, subject), ()) if n > since]
+        refs = tuple(dict.fromkeys(ref for outcome, ref, _ in attempts if outcome is Outcome.COMPLETED))
+        created = {ref for outcome, ref, was_there in attempts if outcome is Outcome.COMPLETED and not was_there}
         return ActionReport(
             refs=refs,
             completed=bool(refs),
-            failed=any(outcome is Outcome.FAILED for outcome, _ in attempts),
-            unknown=any(outcome is Outcome.UNKNOWN for outcome, _ in attempts),
+            failed=any(outcome is Outcome.FAILED for outcome, _, _ in attempts),
+            unknown=any(outcome is Outcome.UNKNOWN for outcome, _, _ in attempts),
+            existing=tuple(ref for ref in refs if ref not in created),
         )
 
 
