@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "story": {
+    "id": "HERMES-VER-001",
+    "title": "Outcome Integrity",
+    "phase": "phase-e2-04",
+    "phaseHeading": "Phase E2-04 — AI Dispatcher",
+    "slug": "story-hermes-ver-001",
+    "date": "2026-12-26"
+  },
+  "expectedCurrentStory": {
+    "contains": "HERMES-VER-001"
+  },
+  "work": {
+    "objective": "Утверждения агента о бизнес-действиях соответствуют фактическому исполнению и не складываются в необоснованный вывод.",
+    "implementationSummary": "Trusted execution outcomes, run-scoped Outcome Journal, authorized fact projection, deterministic composition, semantic subject binding, compositional integrity, explicit uncertainty. Production implementation принята в проверенных границах (D125, D126); ревизия кода совпадает с 92878f0.",
+    "filesChanged": [
+      "src/hermes_capabilities/outcomes.py",
+      "src/hermes_capabilities/messages.py",
+      "src/hermes_capabilities/supportops/capability.py",
+      "src/hermes_capabilities/supportops/templates.py",
+      "tests/outcome_integrity",
+      "docs/adr/ADR-014-outcome-integrity.md",
+      "docs/hermes/ver-002"
+    ],
+    "tests": "Полный набор с изолированным PostgreSQL, mutation controls, fake/replay обоих доменов: Evidence названы в campaign manifest и в docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md. Три независимые приёмки: REJECTED, REJECTED, ACCEPTED WITH EXPLICIT LIMITATIONS.",
+    "keyDecisions": "DEC-2026-0007…0015. L2 принято как usability limitation (D129). ADR-014 остаётся proposed.",
+    "adrs": [
+      "ADR-014"
+    ],
+    "lessons": "Проверять надо весь ответ, а не отдельный шаблон; «названный объект» — любой названный, а не только подтверждённый."
+  },
+  "summary": "Outcome Integrity (VERITAS I и II): ответ клиенту составляется только из подтверждённых фактов; принято с явными ограничениями. Не заявление о коммерческой готовности: REC-001, IDEA-006 и отсутствие финской локализации остаются блокерами.",
+  "keyOutputs": [
+    "docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md",
+    "docs/adr/ADR-014-outcome-integrity.md",
+    "docs/hermes/ver-002/research/16-COMPOSITIONAL-INTEGRITY-ACCEPTANCE.md"
+  ],
+  "history": {
+    "phaseName": "E2-04 — AI Dispatcher",
+    "decision": "Outcome Integrity принята с явными ограничениями (D125, D126); ADR-014 proposed.",
+    "build": "Evidence campaign HERMES-VER-001-CLOSURE."
+  }
+}

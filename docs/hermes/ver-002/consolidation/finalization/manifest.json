@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "campaign": {
+    "id": "HERMES-VER-001-CLOSURE",
+    "title": "Formal closure of HERMES-VER-001 (D131)"
+  },
+  "stories": [
+    {
+      "proposalFile": "HERMES-VER-001.json",
+      "missions": [
+        "MIS-0031",
+        "MIS-0032",
+        "MIS-0033",
+        "MIS-0034"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0126",
+        "EVD-0127",
+        "EVD-0128"
+      ],
+      "covers": [
+        "HERMES-VER-001"
+      ]
+    },
+    {
+      "kind": "governance",
+      "ids": [
+        "EVD-0129"
+      ],
+      "covers": [
+        "HERMES-VER-001"
+      ]
+    }
+  ]
+}
