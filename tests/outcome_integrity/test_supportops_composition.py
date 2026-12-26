@@ -196,7 +196,7 @@ READS = {
     "cancelled": ("customer_004", [order("get_order_tracking", "order_004")],
                   [("order.cancelled", {"order": "order_004"}), ("tracking.no_shipment", {"order": "order_004"})]),
     "profile": ("customer_001", [("lookup_customer", {"customer_id": "customer_001"})], [("customer.found", {})]),
-    "eligibility": ("customer_001", [order("check_refund_eligibility", "order_008")], [("refund.allow", {})]),
+    "eligibility": ("customer_001", [order("check_refund_eligibility", "order_008")], [("refund.allow", {"order": "order_008"})]),
     "foreign-order": ("customer_002", [order("lookup_order", "order_001")], [("order.not_found", {})]),
     "foreign-tracking": ("customer_002", [order("get_order_tracking", "order_001")], [("order.not_found", {})]),
     "foreign-profile": ("customer_002", [("lookup_customer", {"customer_id": "customer_001"})],
@@ -288,9 +288,10 @@ def test_orders_found_and_not_found_do_not_contradict():
     assert EN["order.not_found"] not in answer and EN["order.not_found_some"] in answer, "INV-I2-NO-CONTRADICTION"
 
 
-def test_different_eligibility_results_are_not_both_stated():
+def test_different_eligibility_results_are_each_stated_about_their_own_order():
     answer, _ = run([order("check_refund_eligibility", "order_008"), order("check_refund_eligibility", "order_001")])
-    assert answer == EN["refund.differs"], "INV-I2-NO-CONTRADICTION"
+    assert answer == lines(("refund.allow", {"order": "order_008"}),
+                           ("refund.deny", {"order": "order_001"})), "INV-I2-NO-CONTRADICTION"
 
 
 def test_the_policy_step_speaks_for_the_refund_question():
@@ -298,7 +299,7 @@ def test_the_policy_step_speaks_for_the_refund_question():
     answer, _ = run([order("check_refund_eligibility", "order_008")], store=store,
                     who=ticket(order="order_001"), classifier=Classified(["refund_request"]),
                     refund_evaluator=default_refund_evaluator(store))
-    assert answer == EN["refund.deny"], "INV-I2-NO-CONTRADICTION"
+    assert answer == EN["refund.deny"].format(order="order_001"), "INV-I2-NO-CONTRADICTION"
 
 
 def test_unavailable_facts_are_not_a_negative_fact():

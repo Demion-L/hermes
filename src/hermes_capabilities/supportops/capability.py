@@ -318,15 +318,17 @@ _CASE_REFUSED = frozenset({"ticket_context_required", "identity_verification_req
 
 
 _CASE_ID_RE = re.compile(r"case_[0-9a-f]{10}")
-# (customer, ticket) the handler of the current call was given: a reader sees only its answer
-_CALL: contextvars.ContextVar[tuple[str, str] | None] = contextvars.ContextVar("support_call", default=None)
+# (customer, ticket, order_id argument) the handler of the current call was given: a reader sees only
+# its answer
+_CALL: contextvars.ContextVar[tuple[str, str, object] | None] = contextvars.ContextVar(
+    "support_call", default=None)
 
 
 def _attributed(spec: ToolSpec) -> ToolSpec:
     handler = spec.handler
 
     def called(**kwargs):
-        _CALL.set((kwargs.get("trusted_customer_id"), kwargs.get("trusted_ticket_id")))
+        _CALL.set((kwargs.get("trusted_customer_id"), kwargs.get("trusted_ticket_id"), kwargs.get("order_id")))
         return handler(**kwargs)
 
     return dataclasses.replace(spec, handler=called)
@@ -343,6 +345,37 @@ def _owned_order_reader(store: SupportStore | None, reader: Callable) -> Callabl
         if call is None or order is None or order.customer_id != call[0]:
             return Reading.unknown()
         return reading
+
+    return read
+
+
+def _verified_order(store: SupportStore | None) -> str | None:
+    """The order of the current call, named by the store's record of it, if the store holds that record
+    for the customer of the call. The argument only selects the record; it is never the name."""
+
+    call = _CALL.get()
+    if store is None or call is None or type(call[2]) is not str:
+        return None
+    order = store.get_order(call[2].strip())
+    if order is None or order.customer_id != call[0] or not _ORDER_ID_RE.fullmatch(order.order_id):
+        return None
+    return order.order_id
+
+
+def _eligibility_reader(store: SupportStore | None) -> Callable:
+    """A refund result is bound to the verified order it was checked for, or it is not stated."""
+
+    def read(result) -> Reading:
+        reading = _read_eligibility(result)
+        if reading.outcome is not Outcome.COMPLETED:
+            return reading
+        message = str(reading.facts["ref"])
+        if message == _REFUND_NOT_FOUND:
+            return Reading.completed(ref=_NO_ORDER, message=message)
+        order = _verified_order(store)
+        if message == NO_DECISION_MESSAGE:
+            return Reading.completed(ref=order or _NO_ORDER, message=message)
+        return Reading.unknown() if order is None else Reading.completed(ref=order, message=message)
 
     return read
 
@@ -388,7 +421,8 @@ def _cases_on_record(store: SupportStore, subject: Subject) -> list[StoredRecord
 # An answer "nothing matches" is a completed lookup with ``found=False`` and no value taken from it:
 # the identifier it may echo is the model's argument.
 
-_NOT_FOUND = MappingProxyType({"ref": "none", "found": False})
+_NO_ORDER = "none"  # no verified order: an order identifier always has digits
+_NOT_FOUND = MappingProxyType({"ref": _NO_ORDER, "found": False})
 _TRACKING_KINDS = frozenset({"tracking_found", "not_shipped", "no_shipment"})
 
 
@@ -466,8 +500,11 @@ def _read_customer(result) -> Reading:
 
 
 _REFUND_DECISIONS = MappingProxyType({decision.value: message for decision, message in DECISION_MESSAGES.items()})
+_REFUND_NOT_FOUND = "refund.order_not_found"
+# sentences about one order: said only with the order they were verified for
+_ORDER_BOUND = frozenset(DECISION_MESSAGES.values())
 _REFUND_STATUSES = MappingProxyType({
-    "order_not_verified": "refund.order_not_found",
+    "order_not_verified": _REFUND_NOT_FOUND,
     "facts_unavailable": NO_DECISION_MESSAGE,
     "policy_error": NO_DECISION_MESSAGE,
 })
@@ -514,6 +551,8 @@ def _observed(recorder: OutcomeRecorder, spec: ToolSpec, store: SupportStore | N
         )
     if spec.name in ("lookup_order", "get_order_tracking"):
         reader = _owned_order_reader(store, reader)
+    if spec.name == "check_refund_eligibility":
+        reader = _eligibility_reader(store)
     return recorder.observe(_attributed(spec), _CASE_SUBJECT, reader)
 
 
@@ -580,12 +619,28 @@ def _read_messages(records: Sequence[OperationRecord]) -> list[Message]:
 
 def _eligibility_messages(records: Sequence[OperationRecord]) -> list[Message]:
     mine = [r for r in records if r.operation == "check_refund_eligibility"]
-    done = [r.facts["ref"] for r in mine if r.outcome is Outcome.COMPLETED]
-    results = list(dict.fromkeys(done))
-    if not results:
+    done = [r for r in mine if r.outcome is Outcome.COMPLETED]
+    if not done:
         return [Message("refund.unavailable")] if mine else []
-    lines = [Message("refund.differs" if len(results) > 1 else results[0])]
-    if len(done) < len(mine):
+    by_order: dict[str, dict[str, None]] = {}
+    for record in done:
+        by_order.setdefault(str(record.facts["ref"]), {})[str(record.facts["message"])] = None
+    unbound = by_order.pop(_NO_ORDER, {})
+
+    lines = []
+    for order, messages in by_order.items():
+        message = next(iter(messages)) if len(messages) == 1 else "refund.differs"
+        lines.append(Message(message, {"order": order}) if message != NO_DECISION_MESSAGE
+                     else Message("refund.no_decision_order", {"order": order}))
+    incomplete = len(done) < len(mine)
+    for message in unbound:
+        if not by_order:
+            lines.append(Message(message))
+        elif message == _REFUND_NOT_FOUND:
+            lines.append(Message("refund.order_not_found_some"))
+        else:
+            incomplete = True  # "no final decision" would read as denying the results beside it
+    if incomplete:
         lines.append(Message("refund.unavailable_some"))
     return lines
 
@@ -665,7 +720,18 @@ class RefundComposer:
         extra = {} if result is None else {
             "refund_llm_text_dropped": message is not None and bool((llm_text or "").strip())
         }
-        return [] if message is None else [Message(message)], extra
+        return [] if message is None else [_policy_message(message, result.order_id)], extra
+
+
+def _policy_message(message: str, order: object) -> Message:
+    """``order`` is set by the evaluator only for an order it verified as the customer's."""
+
+    named = type(order) is str and _ORDER_ID_RE.fullmatch(order) is not None
+    if message in _ORDER_BOUND:
+        return Message(message, {"order": order}) if named else Message(NO_DECISION_MESSAGE)
+    if message == NO_DECISION_MESSAGE and named:
+        return Message("refund.no_decision_order", {"order": order})
+    return Message(message)
 
 def _trace_vocabulary(evaluator) -> dict[str, frozenset[str]]:
     intents = frozenset(_KNOWN_INTENTS | {_UNKNOWN_INTENT_LABEL})

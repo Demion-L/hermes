@@ -465,7 +465,7 @@ def test_contradictory_llm_text_is_not_authoritative(llm_text):
 def test_harmless_llm_text_is_not_added_to_the_statement():
     # was: harmless model text is kept after the statement. No model text reaches the answer now.
     agent, _, answer = run(ticket("order_008"), Client(text="Have a great day!"))
-    assert answer == EN["refund.exception_eligible"] or answer == EN["refund.allow"], "INV-I2-NO-MODEL-TEXT"
+    assert answer in [EN[i].format(order="order_008") for i in ("refund.exception_eligible", "refund.allow")], "INV-I2-NO-MODEL-TEXT"
     assert agent.last_run.steps[-1].output["refund_llm_text_dropped"] is True
 
 
