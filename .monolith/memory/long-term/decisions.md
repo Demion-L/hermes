@@ -190,3 +190,23 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** No push, no finalization of HERMES-VER-001, no change of `hermes_core` / `hermes_tenancy`; I2 and I3 are not merged without a separate permission.
 **Source:** owner brief "OPERATION VERITAS II — I2 SupportOps Outcome Composition"
+
+### DEC-2026-0012 — VERITAS II G2 domain integration: owner decisions D94–D101
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** I2 (`07bac3c`) and I3 (`a1804ad`) stopped at the Domain Integration Gate.
+**Decision:**
+- **D94** Local integration of I2 and I3 is allowed.
+- **D95** The static bypass of current authorization through `build_capability(readable=frozenset(...))` is removed.
+- **D96** An authorized origin of a fact does not guarantee that its content is safe. Unverified free strings must not become authoritative statements of the customer response.
+- **D97** A capability's dependency on a private Core API is not to become permanent. The frozen Core is not changed without a separate permission.
+- **D98** Durable duplicate prevention and reconciliation stay in HERMES-REC-001.
+- **D99** Evidence identifier conflicts are resolved without losing original records or provenance.
+- **D100** Unstable security and tenancy tests are investigated before the final acceptance.
+- **D101** ADR-014 is brought up to date. It stays `proposed` until VER-001 is accepted.
+
+**Consequences:** Local merge into main is allowed only after all integration checks pass. No push, no finalization of HERMES-VER-001, no change of `hermes_core` / `hermes_tenancy`, holdout stays closed.
+**Source:** owner brief "OPERATION VERITAS II — G2 Domain Integration"
