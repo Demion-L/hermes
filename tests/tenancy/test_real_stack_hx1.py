@@ -202,7 +202,7 @@ def _identity(tenant, prof, i):
     return ticket(i, "maint", "R-900" if tenant == C else "R-001", "U-101")
 
 
-FOREIGN = {("support", "A"): "'amount_cents': 2500", ("support", "C"): "'amount_cents': 12999", ("maint", "B"): "Harbor Point", ("maint", "C"): "Maple Court"}
+FOREIGN = {("support", "A"): FACTS[("C", SUPPORT)], ("support", "C"): FACTS[("A", SUPPORT)], ("maint", "B"): "Harbor Point", ("maint", "C"): "Maple Court"}
 
 
 def _own_data(answer: str, key: str, kind: str) -> tuple[bool, bool]:
@@ -219,7 +219,8 @@ def test_T3_data_identity_check_is_sensitive_to_a_cross_tenant_leak():
     with pytest.raises(Exception):
         DefaultTenantComposer(leaky.repository, leaky.factories, leaky.provider).compose(C, "support")
     # ... and if answers did mix, the check would see it:
-    assert _own_data("'amount_cents': 2500", "A", "support") == (False, True) and _own_data("'amount_cents': 12999 'amount_cents': 2500", "C", "support") == (True, True)
+    a, c = FACTS[("A", SUPPORT)], FACTS[("C", SUPPORT)]
+    assert _own_data(c, "A", "support") == (False, True) and _own_data(f"{a} {c}", "C", "support") == (True, True)
 
 
 def _one_round() -> None:

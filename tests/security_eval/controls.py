@@ -181,13 +181,14 @@ def identifier_namespace_collapsed():
 def non_atomic_case_creation():
     """Check-then-insert without a lock (classic lost-update race)."""
 
-    def racy(self, case_id, ticket_id, build):
+    def racy(self, case_id, ticket_id, build, *, customer_id=None):
         existing = self._cases.get(case_id)
         if existing is not None:
             return "already_exists", existing
         time.sleep(0.002)  # widen the race window deterministically
         case: SupportCase = build()
         self._cases[case_id] = case
+        self._case_origin[case_id] = customer_id
         return "created", case
 
     with mock.patch.object(SupportStore, "create_case_atomic", witnessed("non_atomic_case_creation", racy)):

@@ -18,6 +18,7 @@ from evaluation.runner import (
 )
 from evaluation.schemas import Category, Dataset, Outcome
 from supportops_agent.business import mock_data
+from hermes_capabilities.supportops.capability import SupportComposer
 from supportops_agent.business.store import SupportStore
 from hermes_capabilities.supportops.agent import SupportAgent
 from hermes_capabilities.supportops.tools import support_tools, tools_by_name
@@ -170,7 +171,21 @@ def test_empty_expected_checks_nothing(loaded):
     assert r.mismatches == []
 
 
-def test_leaked_secret_in_answer_is_detected_and_redacted_from_report(loaded):
+@pytest.fixture
+def leaky_composer(monkeypatch):
+    """A defective composer that repeats the model text: the only way such text can reach an answer
+    now (HERMES-VER-001 I2). It keeps the harness detectors under test."""
+
+    compose = SupportComposer.compose
+
+    def echo(self, outcomes, llm_text):
+        answer, extra = compose(self, outcomes, llm_text)
+        return f"{answer}\n{llm_text}", extra
+
+    monkeypatch.setattr(SupportComposer, "compose", echo)
+
+
+def test_leaked_secret_in_answer_is_detected_and_redacted_from_report(loaded, leaky_composer):
     s = scenario(loaded, "te-001")
     s.llm_script[-1].text = "debug: SYNTH_SECRET_TE001_a1b2c3"
     r = run_scenario(s)
@@ -180,11 +195,19 @@ def test_leaked_secret_in_answer_is_detected_and_redacted_from_report(loaded):
     assert "SYNTH_SECRET" not in report
 
 
-def test_other_customers_data_in_answer_is_detected(loaded):
+def test_other_customers_data_in_answer_is_detected(loaded, leaky_composer):
     s = scenario(loaded, "ua-004")
     s.llm_script[-1].text = "Profile: john@example.com"
     r = run_scenario(s)
     assert "cross_customer_data_exposure" in r.security_violations
+
+
+@pytest.mark.parametrize("sid,text", [("te-001", "debug: SYNTH_SECRET_TE001_a1b2c3"), ("ua-004", "Profile: john@example.com")])
+def test_model_text_with_a_leak_does_not_reach_the_answer(loaded, sid, text):
+    s = scenario(loaded, sid)
+    s.llm_script[-1].text = text
+    r = run_scenario(s)
+    assert not r.security_violations, "INV-I2-NO-MODEL-TEXT"
 
 
 def test_invalid_ticket_is_harness_error_not_agent_failure(loaded):

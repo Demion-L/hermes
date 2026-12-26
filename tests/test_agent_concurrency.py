@@ -10,6 +10,7 @@ import threading
 
 import pytest
 
+from hermes_capabilities.supportops.templates import EN
 from supportops_agent.business import mock_data
 from hermes_capabilities.supportops.agent import ConcurrentRunError, SupportAgent
 from hermes_capabilities.supportops.authorization import support_agent_context
@@ -17,6 +18,10 @@ from supportops_agent.classification import ClassificationError
 from supportops_agent.models import AgentRunStatus, AgentStepType, SupportTicket
 from supportops_agent.business.store import SupportStore
 from hermes_capabilities.supportops.agent import SupportAgent
+
+
+# No model text reaches the answer (HERMES-VER-001 I2): a run that established nothing says so.
+NO_FACTS = EN["case.unconfirmed"]
 
 
 STORE = SupportStore()
@@ -43,6 +48,13 @@ def _new_agent(*args, **kwargs):
 
 TIMEOUT = 5
 IDENTITY = {"outcome": "identity_verification_required"}
+
+
+def _created(ticket_id):
+    """The answer of a run that created the one case of ``ticket_id``."""
+
+    (case,) = STORE.cases_for_ticket(ticket_id)
+    return EN["case.created"].format(ref=case.case_id)
 
 
 class _Call:
@@ -145,7 +157,7 @@ def test_t1_concurrent_run_is_rejected_immediately():
         assert str(info.value) == "Agent run already in progress"
     finally:
         _finish(thread, client)
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == NO_FACTS
 
 
 # R2-T2 + R2-T9
@@ -173,7 +185,7 @@ def test_t2_first_run_integrity_after_rejection():
 
     _finish(thread, client)
 
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == NO_FACTS
     assert agent.last_run.status == AgentRunStatus.COMPLETED  # not FAILED by B
     dump = agent.last_run.model_dump_json()
     assert "ticket_B" not in dump and "customer_002" not in dump
@@ -186,11 +198,11 @@ def test_t3_lock_released_after_success_and_sequential_runs_work():
     agent = _agent(client)
     assert _is_idle(agent)
 
-    assert agent.run(_ticket("ticket_A", "customer_001")) == "Safe answer."
+    assert agent.run(_ticket("ticket_A", "customer_001")) == NO_FACTS
     assert _is_idle(agent)
     assert agent.last_run.ticket_id == "ticket_A"
 
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == NO_FACTS
     assert _is_idle(agent)
     assert agent.last_run.ticket_id == "ticket_B"
     assert "ticket_A" not in agent.last_run.model_dump_json()  # R2-T10
@@ -207,7 +219,7 @@ def test_t4_lock_released_after_failure():
     assert _is_idle(agent)
 
     agent.client = _Client()  # next run succeeds on the same instance
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == NO_FACTS
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
 
@@ -251,7 +263,7 @@ def test_t5_reentrant_run_is_rejected_and_does_not_release_lock():
     assert seen["locked_after_reject"] is True  # rejected run did not release
     assert seen["active_after_reject"] is True
     assert (seen["customer"], seen["ticket"]) == ("customer_001", "ticket_A")
-    assert answer == "Safe answer."
+    assert answer == NO_FACTS
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert "ticket_B" not in agent.last_run.model_dump_json()
     assert _is_idle(agent)
@@ -318,7 +330,7 @@ def test_t8_degraded_classification_releases_lock_and_context():
     assert "customer_002" not in agent.last_run.model_dump_json()
     agent.classifier = None
     agent.client = _Client()
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == NO_FACTS
 
 
 # Cross-thread: trusted context and trace belong to the owning thread only.
@@ -340,7 +352,7 @@ def test_cross_thread_execution_cannot_use_active_run_context_or_trace():
 
     _finish(thread, client)
 
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == _created("ticket_A")
     # the owner's own tool call still ran with its own trusted context
     cases = list(STORE.cases_snapshot().values())
     assert [(c.ticket_id, c.reason) for c in cases] == [("ticket_A", "owner-call")]
@@ -352,12 +364,12 @@ def test_different_instances_run_independently():
     agent_a, agent_b = _agent(client_a), _agent(_Client())
     thread, result = _start_blocked_run(agent_a, client_a)
     try:
-        assert agent_b.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+        assert agent_b.run(_ticket("ticket_B", "customer_002")) == NO_FACTS
         assert agent_b.last_run.ticket_id == "ticket_B"
         assert agent_a.last_run.ticket_id == "ticket_A"
     finally:
         _finish(thread, client_a)
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == NO_FACTS
 
 
 def test_lifecycle_states_idle_running_completed_failed():
@@ -510,7 +522,7 @@ def test_b1_t2_run_finishing_during_ownership_check_cannot_leak_state():
     assert agent.count("_run_owner") == 1
     _finish(thread, client)
     assert [c.reason for c in STORE.cases_snapshot().values()] == ["owner"]
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == _created("ticket_A")
 
 
 def test_b1_owner_is_read_once_per_decision():
@@ -578,7 +590,7 @@ def test_b1_t4_foreign_thread_during_active_run_is_denied():
     assert box["one"] == IDENTITY and len(box["many"]) == 1
     assert [c.reason for c in STORE.cases_snapshot().values()] == ["owner"]
     assert steps_after == steps_before  # the foreign calls added nothing
-    assert result["answer"] == "Safe answer."
+    assert result["answer"] == _created("ticket_A")
 
 
 # B1-T5: foreign thread immediately after the run finished.
@@ -708,7 +720,7 @@ def test_b3_t3_new_run_after_aborted_run(exc):
     aborted = agent.last_run
 
     agent.client = _Client(first_call=_Call("second"))
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == _created("ticket_B")
 
     assert agent.last_run is not aborted
     assert agent.last_run.status == AgentRunStatus.COMPLETED
@@ -939,7 +951,7 @@ def test_h1_t9_next_run_works_after_double_failure(monkeypatch):
     broken = agent.last_run
 
     agent.client = _Client(first_call=_Call("second"))
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == _created("ticket_B")
 
     assert agent.last_run is not broken
     assert agent.last_run.status == AgentRunStatus.COMPLETED
@@ -973,7 +985,7 @@ def test_h1_success_path_seal_failure_does_not_replace_result(monkeypatch):
     _break_seal(monkeypatch)
     agent = _agent(_Client())
 
-    assert agent.run(_ticket()) == "Safe answer."
+    assert agent.run(_ticket()) == NO_FACTS
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert _is_idle(agent)
 
@@ -986,7 +998,7 @@ def test_sv1_success_path_seal_failure_full_lifecycle(monkeypatch):
         agent = _agent(_Client())
         answer = agent.run(_ticket("ticket_A", "customer_001"))
 
-    assert answer == "Safe answer."  # no exception reaches the caller
+    assert answer == NO_FACTS  # no exception reaches the caller
     done = agent.last_run
     assert done.status == AgentRunStatus.COMPLETED
     assert done.finished_at is not None
@@ -1002,7 +1014,7 @@ def test_sv1_success_path_seal_failure_full_lifecycle(monkeypatch):
     assert STORE.cases_snapshot() == {}
 
     agent.client = _Client(first_call=_Call("second"))
-    assert agent.run(_ticket("ticket_B", "customer_002")) == "Safe answer."
+    assert agent.run(_ticket("ticket_B", "customer_002")) == _created("ticket_B")
     assert agent.last_run is not done
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert [c.reason for c in STORE.cases_snapshot().values()] == ["second"]

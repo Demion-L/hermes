@@ -5,6 +5,7 @@ side effects. Effects are verified on the real tenant ``SupportStore`` state
 (independent snapshots) and on handler call counters, not only on ToolResult.
 """
 
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -386,7 +387,7 @@ def test_g_missing_policy_is_denied(handler_calls):
 def test_g_policy_failure_through_agent_is_traced_and_run_continues(handler_calls):
     agent = make_agent(context=support_agent_context(), policy=ExplodingPolicy())
 
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == EN["case.unconfirmed"]
 
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert "POLICY_ERROR" in tool_step(agent).error
@@ -525,7 +526,7 @@ def test_f1_a_no_context_denies_business_tool(handler_calls):
     agent = make_agent()  # SupportAgent(client): контекст не передан
 
     assert agent.context is None
-    assert agent.run(ticket()) == "done"  # обычный LLM loop продолжается
+    assert agent.run(ticket()) == EN["case.unconfirmed"]  # обычный LLM loop продолжается
 
     step = tool_step(agent)
     assert "authorization denied" in step.error
@@ -620,7 +621,7 @@ def test_f2_a_sensitive_exception_text_is_never_exposed(handler_calls, caplog):
 def test_f2_a_full_run_with_leaky_policy_keeps_secret_out_of_trace(handler_calls):
     agent = make_agent(context=support_agent_context(), policy=LeakyPolicy())
 
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == EN["case.unconfirmed"]
 
     assert SECRET not in agent.last_run.model_dump_json()
     assert "POLICY_ERROR" in tool_step(agent).error

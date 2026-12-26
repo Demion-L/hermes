@@ -11,6 +11,7 @@ import pytest
 
 from tests.leakcheck import strip_generated_ids
 
+from hermes_capabilities.supportops.templates import EN
 from supportops_agent.business import mock_data
 from hermes_capabilities.supportops import agent as agent_module
 from hermes_capabilities.supportops.agent import (
@@ -34,6 +35,10 @@ from supportops_agent.business.refund_facts import VerifiedRefundFactsProvider
 from hermes_capabilities.supportops.run_manager import AgentRunManager
 from supportops_agent.business.store import SupportStore
 from hermes_capabilities.supportops.agent import SupportAgent
+
+
+# No model text reaches the answer (HERMES-VER-001 I2): a run that established nothing says so.
+NO_FACTS = EN["case.unconfirmed"]
 
 
 STORE = SupportStore()
@@ -263,6 +268,13 @@ def test_t4_run_exception_semantics_preserved_and_sanitized():
     assert [m for m in MARKERS if m in blob(agent)] == []
 
 
+def _created(ticket_id):
+    """The answer of a run that created the one case of ``ticket_id``."""
+
+    (case,) = STORE.cases_for_ticket(ticket_id)
+    return EN["case.created"].format(ref=case.case_id)
+
+
 # ---------------- WP4-T5: concurrent run isolation ----------------
 def test_t5_concurrent_run_rejected_contexts_and_traces_isolated():
     client = Client(Call("create_support_case", {"reason": "r", "priority": "high"}), block=True)
@@ -289,7 +301,7 @@ def test_t5_concurrent_run_rejected_contexts_and_traces_isolated():
 
     client.release.set()
     t.join(TIMEOUT)
-    assert not t.is_alive() and result["answer"] == "Safe answer."
+    assert not t.is_alive() and result["answer"] == _created("ticket_A")
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert "ticket_B" not in blob(agent) and "customer_002" not in blob(agent)
     assert [c.ticket_id for c in STORE.cases_snapshot().values()] == ["ticket_A"]
@@ -348,7 +360,7 @@ def test_t6_double_failure_preserves_original_and_closes_trace(monkeypatch, orig
     assert SECRET not in snap
     monkeypatch.undo()
     agent.client = Client()
-    assert agent.run(ticket("ticket_B", "customer_002")) == "Safe answer."  # next run works
+    assert agent.run(ticket("ticket_B", "customer_002")) == NO_FACTS  # next run works
 
 
 # ---------------- WP4-T7: happy path ----------------

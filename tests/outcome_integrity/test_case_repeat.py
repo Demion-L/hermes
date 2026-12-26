@@ -12,6 +12,7 @@ from hermes_capabilities.supportops.capability import (
 from hermes_capabilities.supportops.tools import support_tools, with_tool
 
 from .scripted import Scripted
+from .test_a1_matrix import created
 from .test_supportops_outcomes import CASE, agent, ticket
 
 CLAIM = "I've opened a support case for you."
@@ -19,8 +20,9 @@ CLAIM = "I've opened a support case for you."
 
 def test_a_repeated_case_is_reported_as_existing_not_as_failed_or_new():
     a = agent([CASE], CLAIM)
-    assert a.run(ticket()) == CLAIM
+    first = a.run(ticket())
     (case_id,) = a.store.cases_snapshot()
+    assert first == created(case_id), "INV-REPEAT-FIRST"
 
     a.client = Scripted([CASE], CLAIM)
     second = a.run(ticket())
@@ -33,7 +35,9 @@ def test_a_repeated_case_is_reported_as_existing_not_as_failed_or_new():
 
 def test_two_identical_calls_in_one_run_still_back_the_creation():
     a = agent([CASE, CASE], CLAIM)
-    assert a.run(ticket()) == CLAIM and len(a.store.cases_snapshot()) == 1, "INV-SAME-RUN-CREATED"
+    answer = a.run(ticket())
+    (case_id,) = a.store.cases_snapshot()
+    assert answer == created(case_id), "INV-SAME-RUN-CREATED"
 
 
 @pytest.mark.parametrize("answer,line", [
@@ -46,4 +50,4 @@ def test_two_identical_calls_in_one_run_still_back_the_creation():
 ], ids=["no-ticket", "no-identity", "not-a-store-word", "new-word", "no-record", "none"])
 def test_only_the_handlers_own_words_are_read(answer, line):
     tools = with_tool(support_tools(), "create_support_case", handler=lambda **_: answer)
-    assert agent([CASE], "Sorry.", tools=tools).run(ticket()) == f"Sorry.\n\n{line}", "INV-KNOWN-ANSWERS-ONLY"
+    assert agent([CASE], "Sorry.", tools=tools).run(ticket()) == line, "INV-KNOWN-ANSWERS-ONLY"

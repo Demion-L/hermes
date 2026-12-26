@@ -6,6 +6,7 @@ Only the closed set of codes from the approved design may be emitted instead of
 agent_execution_error, unknown_error (+ the special `invalid_arguments`).
 """
 
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -27,6 +28,10 @@ from supportops_agent.models import AgentRunStatus, AgentStepType, SupportTicket
 from hermes_capabilities.supportops.executor import INVALID_ARGUMENTS_CODE, SAFE_ERROR_CODES
 from supportops_agent.business.store import SupportStore
 from hermes_capabilities.supportops.agent import SupportAgent
+
+
+# No model text reaches the answer (HERMES-VER-001 I2): a run that established nothing says so.
+NO_FACTS = EN["case.unconfirmed"]
 
 
 STORE = SupportStore()
@@ -263,7 +268,8 @@ def test_t7_classifier_none_behaviour_preserved():
 
     answer = agent.run(_ticket())
 
-    assert answer == "Safe customer answer."
+    assert answer == "\n".join([EN["order.delivered"].format(order="order_001"),
+                                EN["order.total"].format(order="order_001", amount="129.99", currency="EUR")])
     run = agent.last_run
     assert run.status == AgentRunStatus.COMPLETED
     assert not [s for s in run.steps if s.step_type == AgentStepType.CLASSIFICATION]

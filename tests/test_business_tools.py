@@ -1,3 +1,4 @@
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -341,7 +342,9 @@ def test_agent_runs_new_tools_and_sends_registry_schemas():
     agent = _new_agent(client, context=support_agent_context())
     ticket = SupportTicket(ticket_id="t9", customer_id="customer_001", message="refund?")
 
-    assert agent.run(ticket) == "done"
+    answer = agent.run(ticket)
+    (case_id,) = STORE.cases_snapshot()
+    assert answer == "\n".join([EN["refund.allow"], EN["case.created"].format(ref=case_id)])
     assert agent.last_run.status == AgentRunStatus.COMPLETED
     assert client.responses.calls[0]["tools"] == get_llm_tool_schemas()
     tool_steps = [s for s in agent.last_run.steps if s.step_type == "tool_execution"]

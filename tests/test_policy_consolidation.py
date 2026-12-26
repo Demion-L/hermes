@@ -38,7 +38,8 @@ from supportops_agent.business.refund_evaluation import (
     default_refund_evaluator,
 )
 from supportops_agent.business.refund_facts import VerifiedRefundFactsProvider
-from supportops_agent.business.refund_response import compose_final_answer
+from supportops_agent.business.refund_response import statement_id
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import get_llm_tool_schemas
 from hermes_capabilities.supportops.executor import ToolCall, execute_tool_call
 
@@ -461,9 +462,11 @@ def test_contradictory_llm_text_is_not_authoritative(llm_text):
         assert final.output["refund_llm_text_dropped"] is True
 
 
-def test_harmless_llm_text_is_kept_after_statement():
-    _, _, answer = run(ticket("order_008"), Client(text="Have a great day!"))
-    assert answer.endswith("Have a great day!") and answer.startswith("Under our current")
+def test_harmless_llm_text_is_not_added_to_the_statement():
+    # was: harmless model text is kept after the statement. No model text reaches the answer now.
+    agent, _, answer = run(ticket("order_008"), Client(text="Have a great day!"))
+    assert answer == EN["refund.exception_eligible"] or answer == EN["refund.allow"], "INV-I2-NO-MODEL-TEXT"
+    assert agent.last_run.steps[-1].output["refund_llm_text_dropped"] is True
 
 
 @pytest.mark.parametrize("make_ev, expected", [
@@ -496,21 +499,22 @@ def test_missing_order_number_asks_for_it_without_decision():
     assert "need your order number" in answer and "refunded" not in answer
 
 
-def test_non_refund_ticket_answer_untouched():
+def test_non_refund_ticket_answer_states_no_refund_and_no_model_text():
+    # was: the answer is the model text unchanged. Still no policy context for the model.
     _, client, answer = run(ticket("order_008"), Client(text="Your parcel is on its way."),
                             c=cls([I.ORDER_STATUS]))
-    assert answer == "Your parcel is on its way."
+    assert answer == EN["case.unconfirmed"], "INV-I2-NO-MODEL-TEXT"
     assert all(m["role"] != "developer" or "refund policy result" not in m["content"]
                for m in client.calls[0]["input"] if isinstance(client.calls[0]["input"], list))
 
 
-def test_without_evaluator_answer_untouched():
+def test_without_evaluator_no_refund_is_stated():
     _, _, answer = run(ticket("order_008"), Client(text="Anything"), ev=None)
-    assert answer == "Anything"
+    assert answer == EN["case.unconfirmed"], "INV-I2-NO-MODEL-TEXT"
 
 
-def test_compose_without_result_is_identity():
-    assert compose_final_answer(None, "x") == ("x", False)
+def test_no_result_means_no_refund_message():
+    assert statement_id(None) is None
 
 
 # ---------- инварианты границ ответственности ----------

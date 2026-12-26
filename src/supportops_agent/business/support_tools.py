@@ -189,7 +189,8 @@ def create_support_case(
 
     store.require_tenant(trusted_tenant_id)
 
-    if _normalize_identity(trusted_customer_id) is None:
+    customer_id = _normalize_identity(trusted_customer_id)
+    if customer_id is None:
         return _identity_required()
 
     ticket_id = _normalize_identity(trusted_ticket_id)
@@ -198,17 +199,24 @@ def create_support_case(
         return _ticket_context_required()
 
     reason = reason.strip()
-    case_id = store.case_id(ticket_id, reason)
 
-    status, case = store.create_case_atomic(
-        case_id,
-        ticket_id,
-        lambda: SupportCase(
-            case_id=case_id, ticket_id=ticket_id, reason=reason, priority=CasePriority(priority)
-        ),
-    )
+    def get_or_create(case_id: str) -> tuple[str, SupportCase | None]:
+        return store.create_case_atomic(
+            case_id,
+            ticket_id,
+            lambda: SupportCase(
+                case_id=case_id, ticket_id=ticket_id, reason=reason, priority=CasePriority(priority)
+            ),
+            customer_id=customer_id,
+        )
 
-    if status == "collision":
+    status, case = get_or_create(store.case_id(ticket_id, reason))
+    if status == "foreign":
+        # Another customer holds the plain id. A refusal here would tell the caller so: this
+        # customer gets an own case under an own id instead.
+        status, case = get_or_create(store.case_id(ticket_id, reason, customer_id=customer_id))
+
+    if case is None:
         # Коллизия усечённого хэша: чужой кейс не раскрывается и не меняется.
         return _ticket_context_required()
 

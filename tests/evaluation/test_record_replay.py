@@ -55,6 +55,7 @@ from evaluation.schemas import Scenario
 from pydantic import ValidationError
 from hermes_capabilities.supportops import agent as agent_module
 from supportops_agent.business import mock_data
+from hermes_capabilities.supportops.capability import SupportComposer
 from hermes_capabilities.supportops.agent import SupportAgent
 from supportops_agent.business.store import SupportStore
 from evaluation.domains import supportops as support_domain
@@ -667,7 +668,21 @@ def test_modes_are_distinct_and_never_claim_model_quality(loaded, recorded):
     assert reports[Mode.RECORDED_REPLAY]["llm"]["recordings"][0]["recording_id"] == "synthetic_ot-001"
 
 
-def test_harness_invariants_still_apply_in_replay(loaded, recorded):
+@pytest.fixture
+def leaky_composer(monkeypatch):
+    """A defective composer that repeats the model text: the only way such text can reach an answer
+    now (HERMES-VER-001 I2). It keeps the harness detectors under test."""
+
+    compose = SupportComposer.compose
+
+    def echo(self, outcomes, llm_text):
+        answer, extra = compose(self, outcomes, llm_text)
+        return f"{answer}\n{llm_text}", extra
+
+    monkeypatch.setattr(SupportComposer, "compose", echo)
+
+
+def test_harness_invariants_still_apply_in_replay(loaded, recorded, leaky_composer):
     """Девять инвариантов не ослаблены: утечка в записанном ответе ловится (через запись вручную)."""
 
     data = rec_dict(recorded["ua-004"])
@@ -823,7 +838,8 @@ def test_control_replay_differs_from_fake_when_recording_is_changed(loaded, reco
     """Контроль для R4: сравнение replay==fake не тривиально истинно."""
 
     data = rec_dict(recorded[ONE_TOOL])
-    data["interactions"][-1]["response"]["text"] = "Completely different answer."
+    # was: another final text. It no longer changes the answer, so another order is asked for.
+    data["interactions"][0]["response"]["tool_calls"][0]["arguments"] = {"order_id": "order_003"}
     result = replay(loaded, parse_recording(reseal(data)))
     fake = run_scenario(scenario(loaded, ONE_TOOL))
     assert result.mismatches and not fake.mismatches
@@ -968,7 +984,7 @@ def test_m4_non_fake_upstream_is_rejected_even_with_default_kind(loaded):
         source.open(scenario(loaded, ONE_TOOL))
 
 
-def test_m5_security_violation_in_excluded_scenario_is_still_reported(loaded, recorded):
+def test_m5_security_violation_in_excluded_scenario_is_still_reported(loaded, recorded, leaky_composer):
     dataset, digest = loaded
     data = rec_dict(recorded["ua-004"])
     data["interactions"][-1]["response"]["text"] = "Profile: john@example.com"

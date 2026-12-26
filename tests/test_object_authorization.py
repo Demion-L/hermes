@@ -7,6 +7,7 @@ Tool authorization (Gate) разрешает ИСПОЛЬЗОВАТЬ инстр
 неразличимы.
 """
 
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -537,13 +538,11 @@ def test_missing_identity_agent_level_denial_carries_no_data_and_no_confirmation
     assert client.responses.calls == []
 
 
-def test_characterization_final_answer_is_llm_text_not_guaranteed():
-    """NOT GUARANTEED: детерминированной защиты от ложного подтверждения в тексте нет.
+def test_final_answer_after_object_refusal_is_not_the_models_text():
+    """При отказе по объекту модель получает только `None`, и её текст клиенту не попадает.
 
-    Характеризационный тест существующего поведения, не security-доказательство:
-    при отказе по объекту модель получает только `None`, но финальный ответ — её
-    собственный текст (фильтруется лишь refund-тематика, `compose_final_answer`).
-    Закрытие — SEC-004 (D1); новая логика в M02 не добавлялась.
+    Раньше это был характеризационный тест: «финальный ответ — текст модели, не гарантировано».
+    С HERMES-VER-001 I2 ответ собирается из шаблонов и проверенных фактов.
     """
 
     client = _Client(
@@ -558,5 +557,5 @@ def test_characterization_final_answer_is_llm_text_not_guaranteed():
     # то, что получила модель: отказ без данных
     sent = client.responses.calls[1]["input"]
     assert sent[0]["output"] == "None"
-    # ...но итоговый текст кодом не контролируется
-    assert answer == "Your order has been verified."
+    # ...и клиенту говорится ровно то, что установил handler
+    assert answer == EN["order.not_found"], "INV-I2-NO-MODEL-TEXT"

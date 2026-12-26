@@ -1,3 +1,4 @@
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -224,7 +225,7 @@ def test_agent_records_classification_step_first_and_enriches_context():
     client = FakeClient()
     agent = _new_agent(client, classifier=StubClassifier(cls))
 
-    assert agent.run(ticket("Can I return it? I was hospitalized.")) == "done"
+    assert agent.run(ticket("Can I return it? I was hospitalized.")) == EN["case.unconfirmed"]
 
     steps = agent.last_run.steps
     assert [s.step_type for s in steps] == [
