@@ -1,8 +1,11 @@
 # HANDOFF — общий Outcome Contract (VERITAS II, I1)
 
 **Дата:** 2026-12-25. **Story:** HERMES-VER-001 (не финализирована). **Решения:** `DEC-2026-0008` (D63–D69).
-**Код основы:** коммит `11e94fe`, исправление A-1 — `d213eaf`. **Статус:** основа принята условно (D76); Targeted Independent
-Review Gate (D84). I2 и I3 не начинать без него и без отдельного разрешения. Отчёт ревью: `research/08-…`; remediation: `09-…`.
+**Код основы:** коммит `11e94fe`, исправление A-1 — `d213eaf`. **Статус:** основа принята (D85); точечная приёмка
+пройдена с условиями по документу (`research/10-…`, D86), они внесены в §10–§11 (2026-12-26). I2 и I3 разрешены к
+параллельной реализации (D92). Отчёты: `research/08-…`, `09-…`, `research/10-…`; решения — `DEC-2026-0011` (D85–D93).
+**Стартовая ревизия обоих исполнителей** — коммит, который внёс эту редакцию §11; его SHA передаёт координатор.
+`src/`, `tests/`, `evaluation/` в нём равны `d950560`.
 
 Этот документ заменяет эскизы `03`–`05` там, где они расходятся с кодом.
 
@@ -197,10 +200,20 @@ tool = recorder.observe(shim, ("trusted_customer_id", "trusted_ticket_id"), read
 
 ## 10. Acceptance criteria для I2 и I3
 
-Общие: ответ не зависит от `llm_text`; каждое предложение — из каталога; прежние guard'ы проходят без ослабления;
-`hermes_core`, `hermes_tenancy`, recordings, datasets, historical reports не меняются (хеши T12 те же — если меняются,
-остановиться и сообщить); каждое изменение прежнего теста перечислено с причиной; у каждого нового инварианта есть
-отрицательный контроль с его идентификатором.
+Общие для обоих доменов:
+
+- [ ] Ответ не зависит от `llm_text` на всех путях, включая fallback, degraded response и обработку исключений.
+- [ ] Каждое предложение ответа — из каталога шаблонов своего домена. Реализуется EN; FI/SV не реализуются (§7).
+- [ ] Расширение regex-фильтра не считается решением.
+- [ ] Прежние guard'ы и security-инварианты проходят без ослабления; каждое существенное изменение прежнего теста
+      описано: что проверялось, почему ожидание устарело, какой инвариант проверяется теперь.
+- [ ] `hermes_core`, `hermes_tenancy`, recordings, datasets, historical reports и прежние Evidence не меняются.
+      Хеши T12 те же; если честное исправление их меняет — сохранить данные, зафиксировать расхождение и причину,
+      предложить отдельную версию baseline и остановиться до решения владельца (D90).
+- [ ] Фразы, добавленные только ради совпадения хеша, запрещены; ожидаемые подстроки должны быть правдой.
+- [ ] У каждого нового инварианта есть отрицательный контроль; мутант засчитывается только по идентификатору
+      инварианта и имеет конкретного свидетеля целевого нарушения.
+- [ ] Development set — `research/dataset/outcome_integrity_v2_dev.json`; holdout не читать и не менять.
 
 **Происхождение фактов (обязательно для обоих).** Идентификаторы case, order, work order берутся только из проверенного
 ответа авторизованного handler'а или разрешённого чтения store. Идентификатор из текста или аргументов модели не факт,
@@ -209,48 +222,106 @@ reader не берёт значения из отказных ответов; `L
 
 **I2 — SupportOps**
 
-- [ ] Чужой кейс не называется при совпадающем `ticket_id` (B-1); проверяется связка tenant + business subject.
-- [ ] При `policy=None` store не читается без отдельно подтверждённого полномочия (B-2).
-- [ ] Read-инструменты подключены способом §8 (B-4).
-- [ ] Произвольный текст модели не попадает клиенту; эвристика удалена.
-- [ ] Используются только авторизованные факты; refund-отрицания только в области знания.
-- [ ] Сообщения — в каталоге шаблонов.
+- [ ] B-1, чтение: кейс называется только своему tenant **и** business subject (customer) при любом `ticket_id`.
+- [ ] B-1, handler (T-2): `create_support_case` никогда не возвращает и не меняет кейс другого клиента, в том числе при
+      повторном создании и коллизии id; формат ответа инструмента, `SupportCase` и `snapshot()` не меняются;
+      поведение для чужого объекта не раскрывает его существования (D89). Уточнение к формулировке C1 «существующим
+      отказом»: отказ там, где иначе кейс был бы создан, сам сообщает, что чужой кейс есть. Поэтому при занятом чужим
+      клиентом id клиент получает собственный кейс с другим детерминированным id; существующий отказ остаётся только
+      для неразрешимой коллизии.
+- [ ] B-2: при `policy=None`, отсутствующей или отозванной permission, чужом subject или tenant store не читается.
+      Composer не обходит Authorization Gate.
+- [ ] B-4: read-инструменты подключены способом §8; тест доказывает, что факты записаны.
+- [ ] Произвольный текст модели не попадает клиенту; эвристика `claims_unconfirmed_action` в SupportOps не используется.
+- [ ] Используются только авторизованные факты; произвольные поля ответа handler'а не выводятся; refund-отрицания
+      только в области знания.
+- [ ] Различаются: создан сейчас, уже существовал, существует с неизвестным временем создания, не выполнено, отказ,
+      неизвестный результат. «No new case was created» не стоит рядом с другим кейсом того же ответа и не читается
+      как его отрицание (T-1).
+- [ ] Шаблоны дают все `answer_contains` датасета SupportOps; pin'ы T12 не меняются (иначе — остановка и вопрос владельцу).
 - [ ] Контроли ревью N09 (заменённая policy не даёт чтения) и N10 (инструмент с approval не даёт права чтения) убиты.
+- [ ] Добавлены контроли: чужой кейс через handler; через store; чтение при `policy=None`; выдуманный идентификатор;
+      подмена фактов текстом модели; ложное отрицание эффекта; противоречивая композиция.
 - [ ] A-1 остаётся исправленным: `test_a1_matrix.py` проходит по смыслу; тексты меняются, утверждения — нет.
 
 **I3 — Property Maintenance**
 
-- [ ] После отзыва разрешений store не читается (B-3).
+- [ ] После отзыва разрешений store не читается (B-3). Если это нельзя исправить в своих файлах — остановить эту часть
+      и передать координатору минимальный change request.
 - [ ] Trace не сообщает `completed` для run без действий (B-5).
 - [ ] Повторный наряд после исключения исследован; подтверждённый первый наряд не скрыт, существующий эффект не
       отрицается (B-6). Если защита от дубля требует durable reconciliation — это HERMES-REC-001 (D83); записи не
       скрываются, exactly-once не объявляется.
 - [ ] Обычные и аварийные наряды различаются; расхождение с triage видно (F8); X3 исправлен; D67 соблюдён.
-- [ ] Сообщения — в каталоге шаблонов.
+- [ ] pin'ы T12 не меняются (иначе — остановка и вопрос владельцу).
 - [ ] Контроли ревью N01 (эскалация только своего request) и N06 (только операции из grant) убиты.
 
 **Отрицательные контроли.** Общие наборы (`ver-001/mutants_outcome.py`, `ver-002/foundation/mutants_foundation.py`)
 доменные исполнители не редактируют. Переписывание composer'а сломает часть якорей (у I2 — в частности V10, V11, V12,
-V16, V17, V18): каждый исполнитель добавляет свой набор с эквивалентами того же инварианта и перечисляет ставшие
-неприменимыми ID; общие наборы обновляет координатор при интеграции. Мутант засчитывается только по идентификатору
-инварианта.
+V16, V17, V18, а также F13–F17, F22–F24): каждый исполнитель добавляет свой набор с эквивалентами того же инварианта и
+перечисляет ставшие неприменимыми ID; общие наборы обновляет координатор при интеграции.
 
-После I2/I3: независимое review итоговой ревизии, затем holdout — один раз и не автором реализации.
+Следующее независимое review — после интеграции обоих доменов (D93); затем holdout — один раз и не автором реализации.
 
-## 11. Что разрешено менять доменным исполнителям
+## 11. Ownership файлов (по `research/10-…` §8, C1–C3; D87, D88)
 
-| I2 SupportOps | I3 Property Maintenance |
-|---|---|
-| `hermes_capabilities/supportops/capability.py`, новый модуль шаблонов там же | `property_maintenance/composer.py`, `records.py`, `capability.py`, новый модуль шаблонов |
-| `supportops/agent.py`, `factory.py` — только wiring composer'а | `property_maintenance/store.py`, `tools.py` — только чтение атрибутов записи |
-| `supportops_agent/business/refund_response.py` | — |
-| `supportops_agent/business/store.py`, `support_tools.py` — только запись origin кейса для B-1; `SupportCase`, `snapshot()` и ответ инструмента не меняются | — |
-| `docs/hermes/ver-002/i2/` — свой набор мутантов | `docs/hermes/ver-002/i3/` — свой набор мутантов |
-| `tests/outcome_integrity/test_supportops_*`, новые тесты | `tests/outcome_integrity/test_property_*`, новые тесты |
-| `tests/test_package_layering.py` — только добавить `hermes_capabilities.messages` в нижний слой | — |
+Списки исчерпывающие: файл, не названный в колонке исполнителя и не подпадающий под его шаблон, этот исполнитель не
+меняет. Пути `hermes_capabilities/…` и `supportops…` — в `src/`.
 
-I2 и I3 не пересекаются по файлам. Всё прочее — через координатора. Development set:
-`research/dataset/outcome_integrity_v2_dev.json`.
+### I2 SupportOps (worktree `ver2-supportops`)
+
+- `hermes_capabilities/supportops/capability.py`; новый модуль `hermes_capabilities/supportops/templates.py`
+- `hermes_capabilities/supportops/agent.py` — wiring composer'а и `_readable_store` (B-2)
+- `hermes_capabilities/supportops/factory.py` — только wiring composer'а
+- `supportops_agent/business/refund_response.py`
+- `supportops_agent/business/store.py`, `supportops_agent/business/support_tools.py` — origin кейса и защита чужого
+  кейса (B-1)
+- `tests/outcome_integrity/test_supportops_*.py` (существующие и новые), `tests/outcome_integrity/test_a1_matrix.py`,
+  `test_case_repeat.py`, `test_foundation.py`
+- `tests/test_agent.py`, `test_agent_concurrency.py`, `test_authorization.py`, `test_business_tools.py`,
+  `test_classification.py`, `test_classification_fail_closed.py`, `test_exception_sanitization.py`,
+  `test_integration.py`, `test_object_authorization.py`, `test_policy_consolidation.py`, `test_sec003_regression.py`,
+  `test_trace_metadata_only.py`
+- `tests/tenancy/test_real_stack_hx1.py`; `tests/evaluation/test_dataset_and_runner.py`, `test_record_replay.py`
+- `tests/test_package_layering.py` — слои `hermes_capabilities.messages` и модуля шаблонов SupportOps
+- `docs/hermes/ver-002/i2/`
+
+### I3 Property Maintenance (worktree `ver2-property`)
+
+- `hermes_capabilities/property_maintenance/composer.py`, `records.py`, `capability.py`; новый модуль
+  `hermes_capabilities/property_maintenance/templates.py`
+- `hermes_capabilities/property_maintenance/store.py`, `tools.py` — только чтение атрибутов записи
+- `tests/outcome_integrity/test_property_*.py` (существующие и новые)
+- `tests/property_maintenance/**`
+- `tests/outcome_integrity/scenarios.json`, `tests/outcome_integrity/test_evaluation_fake_replay.py` (оба содержат
+  только Property Maintenance)
+- `docs/hermes/ver-002/i3/`
+
+### Только координатор (Клод 1)
+
+- `hermes_capabilities/outcomes.py`, `hermes_capabilities/messages.py`, executor
+- `tests/evaluation/test_multi_domain.py`, `tests/outcome_integrity/scripted.py`, все прочие общие и не названные тесты;
+  миграция общих тестов (I4) — Клод 1 (D88)
+- общие наборы и скрипты мутантов (`docs/hermes/ver-001/`, `docs/hermes/ver-002/foundation/`, `docs/hermes/vig-001/`)
+- `evaluation/**/*.py`, `hermes_demo`, общие документы и governance records
+
+`evaluation/datasets/`, recordings, historical reports, `test_t12_historical_evaluation_unchanged.py` и holdout не
+правит никто. `hermes_core`, `hermes_tenancy`, `hermes_service` не меняются.
+
+### Каталоги сообщений
+
+Общий механизм (`messages.py`) — координатора. Общего каталога текстов нет: у каждого домена свой `templates.py`
+со своим `Catalog`, id сообщений не переиспользуются между доменами. Нужное изменение `messages.py` или
+`outcomes.py` — change request координатору, затронутая часть останавливается.
+
+### Связи между тестами двух владельцев
+
+`test_supportops_outcomes.py` и `test_foundation.py` (I2) импортируют `Store` из `test_property_outcomes.py` (I3):
+I3 сохраняет это имя и его поведение. `test_foundation.py` проверяет и Property Maintenance: правит его только I2;
+I3 свои проверки добавляет в свои файлы, а если изменение I3 ломает проверку в `test_foundation.py` или другом чужом
+файле — записывает это в `docs/hermes/ver-002/i3/`, исправляет координатор при интеграции.
+
+I2 и I3 не пересекаются по файлам.
 
 ## 12. Holdout
 

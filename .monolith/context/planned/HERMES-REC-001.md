@@ -17,6 +17,12 @@ A business effect can be committed while the run ends `failed`, or the process c
 ## Scope (D68)
 Durable business state; crash recovery; reconciliation of unknown outcomes; duplicate-effect protection; recovery after process loss.
 
+Explicitly part of the scope (D91):
+
+- **Operation identity** — a stable identity of a logical business operation that survives a retry, a new run and a new process.
+- **Idempotency** — the same operation identity never produces a second effect; the answer to a repeat names the first one.
+- **Recovery after partial execution** — an effect written while the handler, the run or the process then failed is found and reconciled, not repeated or denied.
+
 ## Inputs from the VERITAS II review (class C)
 - "Confirmed" means only that the handler said so.
 - The worker reads no earlier records: capability factories get no profile rights, and every run has a new `ticket_id`, so a stable business subject is needed first.

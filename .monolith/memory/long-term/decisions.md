@@ -169,3 +169,24 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** I2 and I3 do not start before the targeted review. No push, no finalization.
 **Source:** owner brief "OPERATION VERITAS II — Foundation Remediation"
+
+### DEC-2026-0011 — VERITAS II I2/I3 start: owner decisions D85–D93
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** The targeted review (`docs/hermes/ver-002/research/10-TARGETED-FOUNDATION-ACCEPTANCE.md`) ended with "accepted with explicit conditions"; the conditions concern the handoff only.
+**Decision:**
+- **D85** The outcome foundation is technically accepted.
+- **D86** The conditions of §8 of the independent report are mandatory.
+- **D87** The I2/I3 file ownership is extended by the reviewer's exact lists.
+- **D88** I4, the migration of shared tests, belongs to Claude 1.
+- **D89** Both paths that disclose another customer's SupportOps case are fixed: the store projection and the handler itself.
+- **D90** Historical datasets and recordings are kept. A change of customer-facing text is no reason to rewrite historical data to get green tests.
+- **D91** HERMES-REC-001 explicitly includes operation identity, idempotency and recovery after partial execution.
+- **D92** After the handoff correction, parallel implementation of I2 and I3 is allowed.
+- **D93** The next independent review follows the integration of both domains. No new foundation review unless the foundation changes.
+
+**Consequences:** No push, no finalization of HERMES-VER-001, no change of `hermes_core` / `hermes_tenancy`; I2 and I3 are not merged without a separate permission.
+**Source:** owner brief "OPERATION VERITAS II — I2 SupportOps Outcome Composition"
