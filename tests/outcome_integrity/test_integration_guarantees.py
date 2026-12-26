@@ -32,6 +32,9 @@ from supportops_agent.business import mock_data
 from supportops_agent.business.store import SupportStore
 from supportops_agent.business.support_tools import create_support_case
 
+from tests.tenancy.real_stand import build_real_stand
+from tests.tenancy.real_stand import ticket as stand_ticket
+
 from .scripted import Scripted
 from .test_foundation import ORDER, request
 from .test_supportops_composition import CASE, case_line, lines, only_case, order, run, ticket
@@ -388,3 +391,16 @@ def test_the_first_case_is_not_hidden_by_a_retry_that_creates_another():
     refs = list(store.cases_snapshot())
     assert len(refs) == 2 and all(ref in answer for ref in refs), "INV-FIRST-EFFECT-NOT-HIDDEN"
     assert EN["case.unknown"] in answer, "INV-UNKNOWN-KEPT"
+
+
+def test_the_service_path_checks_that_a_confirmed_case_is_on_record(monkeypatch):
+    from hermes_capabilities.supportops import factory
+
+    real = factory.support_tools
+    fake = {"outcome": "created", "case": {"case_id": "case_deadbeef00"}}
+    monkeypatch.setattr(factory, "support_tools", lambda *a, **k: with_tool(
+        real(*a, **k), "create_support_case", handler=lambda **kw: fake))
+    stand = build_real_stand()
+    answer, _ = stand.run("tenant-a", None, stand_ticket(1, "support", "customer_001", "order_001"))
+    assert "case_deadbeef00" not in answer, "INV-CASE-IS-ON-RECORD"
+    assert EN["case.unknown"] in answer, "INV-CASE-IS-ON-RECORD"

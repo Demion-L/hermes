@@ -93,4 +93,8 @@ MUTANTS = [
     m("R-01-first-case-hidden", "a case written by an unresolved attempt is not hidden by the retry",
       [(SO, "        elif report.unknown:\n            # an unresolved", "        elif False:\n            # an unresolved")],
       ["test_the_first_case_is_not_hidden_by_a_retry_that_creates_another"], "INV-FIRST-EFFECT-NOT-HIDDEN"),
+    m("TF-11-service-path-unchecked", "the service path checks a confirmed case against the store",
+      [("src/hermes_capabilities/supportops/factory.py",
+        "tools=support_tools(store, tenant_bound=True), store=store)", "tools=support_tools(store, tenant_bound=True))")],
+      ["test_the_service_path_checks_that_a_confirmed_case_is_on_record"], "INV-CASE-IS-ON-RECORD"),
 ]
