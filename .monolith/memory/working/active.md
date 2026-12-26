@@ -25,11 +25,10 @@ referenced_by:
 
 **Story:** HERMES-VER-001 — Outcome Integrity
 
-Продолжается как VERITAS II (D69): общая основа (I1) принята (D85). Разрешены параллельные I2 (SupportOps, «Клод 1»,
-worktree `ver2-supportops`) и I3 (Property Maintenance, «Клод 3», worktree `ver2-property`) по
-`docs/hermes/ver-002/HANDOFF-OUTCOME-CONTRACT.md` §10–§11 (`DEC-2026-0011`). Далее — Domain Integration Gate: I2 и I3 не
-объединяются без отдельного разрешения. I2 выполнена в `worktree/ver2-supportops` и стоит на Gate (отчёт —
-`docs/hermes/ver-002/i2/README.md`, EVD-0065…0069). План — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем.
+Продолжается как VERITAS II (D69): основа (I1), I2 (SupportOps) и I3 (Property Maintenance) интегрированы
+(`DEC-2026-0012`, `docs/hermes/ver-002/11-DOMAIN-INTEGRATION.md`). Стоит на **Independent Final Acceptance Gate**:
+независимое ревью и holdout — только по решению владельца. План — `.monolith/context/planned/HERMES-VER-001.md`.
+Приёмка — только владельцем; Story не финализирована, ADR-014 `proposed`.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 

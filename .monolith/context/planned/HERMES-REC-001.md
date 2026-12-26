@@ -26,7 +26,7 @@ Explicitly part of the scope (D91):
 ## Inputs from the VERITAS II review (class C)
 - "Confirmed" means only that the handler said so.
 - The worker reads no earlier records: capability factories get no profile rights, and every run has a new `ticket_id`, so a stable business subject is needed first.
-- A raise after a write followed by a retry creates a second work order (Property Maintenance).
+- A raise after a write followed by a retry creates a second work order (Property Maintenance), and a second support case when the model words the reason differently (SupportOps; G2 integration).
 - Changing the `hermes_tenancy` contract needs a separate owner decision (D72, D81).
 
 No exactly-once guarantee exists today and none is claimed.
