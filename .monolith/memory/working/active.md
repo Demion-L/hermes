@@ -25,10 +25,10 @@ referenced_by:
 
 **Story:** HERMES-VER-001 — Outcome Integrity
 
-Продолжается как VERITAS II (D69). Независимая финальная приёмка: **REJECTED** (BL-1, BL-2). Исправление интегрировано
-(`DEC-2026-0013`, `docs/hermes/ver-002/13-SEMANTIC-BINDING-REMEDIATION.md`). Стоит на **Independent Re-Acceptance Gate**
-(D115). План — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем; Story не финализирована,
-ADR-014 `proposed`.
+Продолжается как VERITAS II (D69). Независимая повторная приёмка: **REJECTED** (BL-3). Исправление интегрировано
+(`DEC-2026-0014`, `docs/hermes/ver-002/15-COMPOSITIONAL-INTEGRITY-REMEDIATION.md`, SHA `5467ec2`). Стоит на
+**Independent Re-Acceptance Gate** (D124). План — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только
+владельцем; Story не финализирована, ADR-014 `proposed`.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 
