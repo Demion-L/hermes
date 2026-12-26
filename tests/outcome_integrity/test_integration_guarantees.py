@@ -349,3 +349,23 @@ def test_a_true_identifier_collision_overwrites_and_discloses_nothing(holder):
     assert store.cases_snapshot() == before, "INV-NO-OVERWRITE"
     assert "case_0000000000" not in answer and "theirs" not in answer, "INV-AB-NO-DISCLOSURE"
     assert answer == EN["case.failed"], "INV-NO-OVERWRITE"
+
+
+@pytest.mark.parametrize("name, fake, forged", [
+    ("lookup_order", {"order_id": "Technician-has-been-sent", "status": "delivered", "amount_cents": 1,
+                      "currency": "EUR"}, "Technician-has-been-sent"),
+    ("create_support_case", {"outcome": "created", "case": {"case_id": "Refund-was-issued"}}, "Refund-was-issued"),
+])
+def test_the_shape_holds_even_where_no_store_can_confirm_ownership(name, fake, forged):
+    # tools given without a store: the agent cannot check ownership, the domain shape still applies
+    tools = with_tool(support_tools(), name, handler=lambda **kw: fake)
+    call = CASE if name == "create_support_case" else order("lookup_order", "order_001")
+    agent = SupportAgent(Scripted([call]), context=support_agent_context(), tools=tools)
+    assert forged not in agent.run(ticket()), "INV-VALUE-SHAPE"
+
+
+def test_a_case_of_another_ticket_is_not_named():
+    store = SupportStore()
+    run([CASE], store=store, who=ticket("ticket_1"))
+    answer, _ = run([], store=store, who=ticket("ticket_2"))
+    assert only_case(store) not in answer, "INV-OWN-TICKET"

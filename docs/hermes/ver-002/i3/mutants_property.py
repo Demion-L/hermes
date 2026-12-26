@@ -7,6 +7,7 @@ independent review's definitions, edit for edit (``research/experiments/mutants_
 BASE = "src/hermes_capabilities/property_maintenance/"
 CAP, CMP, REC = BASE + "capability.py", BASE + "composer.py", BASE + "records.py"
 STORE, TPL = BASE + "store.py", BASE + "templates.py"
+RG = "src/hermes_capabilities/read_grant.py"
 T = "tests/outcome_integrity/"
 C = T + "test_property_composition.py::"
 O = T + "test_property_outcomes.py::"
@@ -28,15 +29,15 @@ MUTANTS = [
       [C + "test_an_emergency_record_is_hidden_without_the_emergency_grant"], "INV-GRANTED-OPERATIONS-ONLY"),
     # --- the grant ----------------------------------------------------------------------------
     m("I3-stale-grant", "no read after a revocation", CAP,
-      "return _read_grant(runtime.profile)", "return build_profile(**profile_over).allowed_tools",
+      "return granted_operations(runtime.profile)", "return build_profile(**profile_over).allowed_tools",
       [C + "test_after_a_revocation_the_store_is_not_read"], "INV-READ-AFTER-REVOCATION"),
-    m("I3-replaced-policy-reads", "a replaced policy grants no read", CAP,
+    m("I3-replaced-policy-reads", "a replaced policy grants no read", RG,
       "if context is None or type(policy) is not AllowListPolicy:", "if context is None or policy is None:",
       [C + "test_after_a_revocation_the_store_is_not_read[policy_replaced]"], "INV-READ-AFTER-REVOCATION"),
     m("I3-borrowed-grant", "a grant belongs to the running runtime", CAP,
-      "if runtime is None or runtime._trusted_state() is None:", "if runtime is None:",
+      "if runtime is None or not is_running(runtime):", "if runtime is None:",
       [C + "test_a_copied_profile_in_another_runtime_reads_nothing"], "INV-GRANT-NOT-BORROWED"),
-    m("I3-approval-tool-grants-read", "an approval-gated tool grants no read", CAP,
+    m("I3-approval-tool-grants-read", "an approval-gated tool grants no read", RG,
       "if policy.authorize(spec, context).decision is AuthorizationDecision.ALLOW", "if name in context.allowed_tools",
       [C + "test_an_approval_gated_tool_grants_no_read"], "INV-APPROVAL-GRANTS-NO-READ"),
     # --- object, subject, tenant --------------------------------------------------------------
@@ -92,14 +93,18 @@ MUTANTS = [
     m("I3-model-text-as-fact", "model text never reaches the answer", CMP,
       "return CATALOG.render(lines, locale), meta", 'return CATALOG.render(lines, locale) + "\\n" + llm_text, meta',
       [O + "test_model_claims_never_reach_the_resident"], "INV-V02-NO-MODEL-TEXT"),
-    m("I3-unverified-confirmation", "a confirmation without a record is unknown", CAP,
-      'return _reader("created", created)', 'return _reader("created", lambda r: {"ref": r["work_order_id"]})',
-      [C + "test_an_unverifiable_confirmation_is_not_a_fact"], "INV-CONFIRMATION-IS-VERIFIED"),
+    # two layers hold this since the G2 integration (the record check and the owner check): both are broken
+    dict(id="I3-unverified-confirmation", guarantee="a confirmation without a record is unknown", edits=[
+        (CAP, 'return _reader("created", created)',
+         'return _reader("created", lambda r: {"ref": r["work_order_id"]})'),
+        (CMP, "dropped = {ref for ref in report.refs if foreign(ref)}", "dropped = set()")],
+        tests=[C + "test_an_unverifiable_confirmation_is_not_a_fact"],
+        expect="AssertionError: INV-CONFIRMATION-IS-VERIFIED"),
     m("I3-field-adds-sentence", "a string field cannot change what the answer says", CMP,
-      "if len(unit.building) <= _BUILDING_MAX and _BUILDING_RE.fullmatch(unit.building):", "if True:",
+      '"floor": unit.floor}', '"floor": f"{unit.floor}, {unit.building}"}',
       [C + "test_a_building_field_cannot_add_a_sentence"], "INV-FIELD-CONTENT"),
     m("I3-unit-without-match", "a unit is shown only if the read named it", CMP,
-      "if unit is None or unit.unit_id not in report.refs:", "if unit is None or not report.refs:",
+      "if unit is None or unit.unit_id not in report.refs or not", "if unit is None or not report.refs or not",
       [C + "test_a_tool_answer_naming_another_unit_shows_nothing"], "INV-UNIT-FROM-VERIFIED-SOURCE"),
     # --- equivalents of shared mutants whose anchor moved to templates.py / composer ------------
     m("E-V01-idea-002-phrase", "urgency is not a promise", TPL,

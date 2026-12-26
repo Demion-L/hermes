@@ -5,6 +5,7 @@ A mutant counts only when the assertion that failed carries its invariant id.
 
 CAP = "src/hermes_capabilities/supportops/capability.py"
 AG = "src/hermes_capabilities/supportops/agent.py"
+RG = "src/hermes_capabilities/read_grant.py"
 TPL = "src/hermes_capabilities/supportops/templates.py"
 STORE = "src/supportops_agent/business/store.py"
 TOOLS = "src/supportops_agent/business/support_tools.py"
@@ -20,7 +21,7 @@ POLICY = "tests/test_policy_consolidation.py::test_only_policy_engine_holds_refu
 _RENDER = "        return CATALOG.render(list(unique.values()), self._locale), extra\n"
 _ECHO = "        return f\"{CATALOG.render(list(unique.values()), self._locale)}\\n{llm_text}\", extra\n"
 _MODEL_FIRST = "        return llm_text or CATALOG.render(list(unique.values()), self._locale), extra\n"
-_GRANT = "        if type(self._policy) is not AllowListPolicy:\n"
+_GRANT = "    if context is None or type(policy) is not AllowListPolicy:\n"
 _DOC = '    """Id сообщения для проверенного результата оценки; ``None`` — говорить о возврате нечего."""\n'
 
 
@@ -36,11 +37,11 @@ def layer(id, guarantee, statement, test, expect):
 
 MUTANTS = [
     # --- the review's surviving mutants ---------------------------------------------------------
-    m("N09-replaced-policy-still-reads", "a replaced policy grants no read", AG, _GRANT, "        if False:\n",
+    m("N09-replaced-policy-still-reads", "a replaced policy grants no read", RG, _GRANT, "    if context is None or policy is None:\n",
       [C + "test_no_grant_reads_nothing"], "INV-I2-READ-GRANT", "Failed"),
-    m("N10-approval-tool-grants-read", "an approval-gated tool grants no read", AG,
-      "if spec is None or spec.requires_approval or self._context is None:",
-      "if spec is None or self._context is None:", [C + "test_no_grant_reads_nothing"], "INV-I2-READ-GRANT", "Failed"),
+    m("N10-approval-tool-grants-read", "an approval-gated tool grants no read", RG,
+      "if policy.authorize(spec, context).decision is AuthorizationDecision.ALLOW",
+      "if name in context.allowed_tools", [C + "test_no_grant_reads_nothing"], "INV-I2-READ-GRANT", "Failed"),
     # --- the owner's list ------------------------------------------------------------------------
     m("I01-foreign-case-through-handler", "the handler never returns another customer's case", STORE,
       "if self._case_origin.get(case_id) != customer_id:", "if False:",
@@ -48,14 +49,17 @@ MUTANTS = [
     m("I02-foreign-case-through-store", "the store projection is the customer's own", CAP,
       "store.cases_for_ticket(ticket_id, customer_id=customer_id)", "store.cases_for_ticket(ticket_id)",
       [C + "test_the_store_projection_names_only_the_customers_own_case"], "INV-I2-FOREIGN-CASE-STORE"),
-    m("I03-read-with-no-policy", "no policy is not a permission to read", AG, _GRANT,
-      "        if self._policy is not None and type(self._policy) is not AllowListPolicy:\n",
+    m("I03-read-with-no-policy", "no policy is not a permission to read", RG, _GRANT,
+      "    if policy is None:\n        return frozenset(profile.tools)\n" + _GRANT,
       [C + "test_no_grant_reads_nothing"], "INV-I2-READ-GRANT", "Failed"),
-    m("I04-invented-identifier", "an identifier echoed by a refusal is no fact", CAP,
-      '    if outcome == "order_not_found":\n        return Reading.completed(**_NOT_FOUND)\n',
-      '    if outcome == "order_not_found":\n'
-      '        return Reading.completed(ref=result["order_id"], found=True, kind="not_shipped")\n',
-      [C + "test_an_invented_identifier_is_never_stated"], "INV-I2-INVENTED-ID"),
+    # two layers hold this since the G2 integration (the reader and the ownership check): both are broken
+    dict(id="I04-invented-identifier", guarantee="an identifier echoed by a refusal is no fact", edits=[
+        (CAP, '    if outcome == "order_not_found":\n        return Reading.completed(**_NOT_FOUND)\n',
+         '    if outcome == "order_not_found":\n'
+         '        return Reading.completed(ref=result["order_id"], found=True, kind="not_shipped")\n'),
+        (CAP, "if call is None or order is None or order.customer_id != call[0]:", "if False:"),
+        (CAP, "if type(value) is not str or not _ORDER_ID_RE.fullmatch(value):", "if type(value) is not str:")],
+        tests=[C + "test_an_invented_identifier_is_never_stated"], expect="AssertionError: INV-I2-INVENTED-ID"),
     m("I05-model-text-replaces-facts", "model text never stands in for the facts", CAP, _RENDER, _MODEL_FIRST,
       [C + "test_the_answer_does_not_depend_on_the_model_text"], "INV-I2-NO-MODEL-TEXT"),
     m("I06-confirmed-effect-denied", "a confirmed effect is not denied", CAP,
@@ -70,8 +74,8 @@ MUTANTS = [
       '    if status == "foreign":\n', '    if False:\n',
       [C + "test_the_tool_output_does_not_show_that_a_foreign_case_exists"], "INV-I2-NO-EXISTENCE-ORACLE"),
     m("I09-read-tools-not-recorded", "read tools are recorded in the run journal", CAP,
-      "return recorder.observe(spec, _CASE_SUBJECT, reader)",
-      'return recorder.observe(spec, ("trusted_customer_id",), reader)',
+      "return recorder.observe(_attributed(spec), _CASE_SUBJECT, reader)",
+      'return recorder.observe(_attributed(spec), ("trusted_customer_id",), reader)',
       [C + "test_read_tools_state_exactly_their_verified_facts"], "INV-I2-READ-OBSERVED"),
     m("I10-negative-beyond-knowledge", "unavailable facts are no negative fact", TPL,
       "This assistant has not issued a refund.", "No refund has been issued.",
@@ -94,7 +98,7 @@ MUTANTS = [
     m("E-V12-notification-shown", "a record is no notification (V12)", CAP, _RENDER, _ECHO,
       [O + "test_a_case_does_not_prove_that_anyone_was_notified"], "INV-V12-RECORD-NOT-NOTIFICATION"),
     m("E-V13-handler-not-observed", "the outcome comes from the execution path (V13)", CAP,
-      "return recorder.observe(spec, _CASE_SUBJECT, _read_case)\n", "return spec\n",
+      "return recorder.observe(_attributed(spec), _CASE_SUBJECT, _case_reader(store))\n", "return spec\n",
       [O + "test_a_record_is_stated_in_the_applications_words"], "INV-V13-OUTCOME-FROM-EXECUTION"),
     m("E-V16-earlier-run-as-new", "an earlier run's record is not claimed as new (V16)", CAP,
       'Message("case.earlier" if alone else "case.recorded", {"ref": ref})', 'Message("case.created", {"ref": ref})',
