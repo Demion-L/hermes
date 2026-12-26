@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0078",
+  "storyId": "HERMES-VER-001",
+  "command": "docs/hermes/ver-002/i2/evaluation_check.sh",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T09:07:18.310Z",
+  "gitHead": "1186a652350b0225e0051e4ee492f271f9486ede",
+  "dirty": false,
+  "note": null,
+  "durationMs": 5333
+}
