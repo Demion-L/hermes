@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops import agent as agent_module
 from hermes_capabilities.supportops.agent import CLASSIFICATION_FAILURE_RESPONSE, SupportAgent
 from hermes_capabilities.supportops.authorization import support_agent_context
@@ -24,6 +25,10 @@ from hermes_capabilities.supportops.agent import SupportAgent
 
 
 STORE = SupportStore()
+
+
+# The fallback classification requires clarification, so the template asks for details.
+ASKS_FOR_DETAILS = "\n".join([EN["case.unconfirmed"], EN["general.clarify"]])
 
 
 @pytest.fixture(autouse=True)
@@ -218,7 +223,7 @@ def test_disabled_classifier_keeps_existing_pipeline():
     client.create = lambda **kw: (client.create_calls.append(kw), Response("r1"))[1]
     agent = _new_agent(client, classifier=None, context=support_agent_context())
 
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == EN["case.unconfirmed"]
 
     assert len(client.create_calls) == 1
     assert types(agent) == [AgentStepType.LLM_CALL, AgentStepType.FINAL]
@@ -238,7 +243,7 @@ def test_successful_classification_continues_pipeline():
         client, classifier=StubClassifier(classification), context=support_agent_context()
     )
 
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == ASKS_FOR_DETAILS
 
     assert len(client.create_calls) == 1
     assert types(agent) == [
@@ -299,7 +304,7 @@ def test_each_run_resets_degraded_state(tool_calls):
     agent.classifier = StubClassifier(TicketClassification.fallback())
     client.create = lambda **kw: (client.create_calls.append(kw), Response("r1"))[1]
 
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == ASKS_FOR_DETAILS
     assert agent.last_run.summary()["degraded"] is False
 
 
@@ -438,7 +443,7 @@ def test_r1_success_then_classification_error(tool_calls):
         context=support_agent_context(),
         refund_evaluator=None,
     )
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == ASKS_FOR_DETAILS
     first_run = agent.last_run
     llm_calls_before = len(client.create_calls)
     agent.refund_result = "stale"  # остаточное состояние прошлого прогона
@@ -467,7 +472,7 @@ def test_r2_classification_error_then_success(tool_calls):
     degraded_run = agent.last_run
 
     agent.classifier = StubClassifier(TicketClassification.fallback())
-    assert agent.run(ticket()) == "done"
+    assert agent.run(ticket()) == ASKS_FOR_DETAILS
 
     summary = agent.last_run.summary()
     assert summary["degraded"] is False and summary["classification_failed"] is False

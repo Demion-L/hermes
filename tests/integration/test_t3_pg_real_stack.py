@@ -30,7 +30,7 @@ KINDS = [  # (tenant slot, profile, kind, customer, order)
     ("c", "support", "support", "customer_001", "order_001"),
     ("c", "maintenance", "maint", "R-900", "U-101"),
 ]
-FOREIGN = {("support", "a"): "'amount_cents': 2500", ("support", "c"): "'amount_cents': 12999", ("maint", "b"): "Harbor Point", ("maint", "c"): "Maple Court"}
+FOREIGN = {("support", "a"): "total: 25.00 USD", ("support", "c"): "total: 129.99 EUR", ("maint", "b"): "Harbor Point", ("maint", "c"): "Maple Court"}
 
 
 def _round(pool, rep: int) -> None:

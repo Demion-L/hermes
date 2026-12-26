@@ -41,6 +41,10 @@ def recorded(ref):
     return f"Support case {ref} is recorded for this ticket. No person is confirmed as notified."
 
 
+def created(ref):
+    return f"A new support case {ref} was created for this ticket. No person is confirmed as notified."
+
+
 @pytest.fixture(autouse=True)
 def _own_context():
     with journal_scope():
@@ -101,15 +105,15 @@ def test_first_successful_creation(journals):
     answer, state = run(store, ["ok"], CLAIM)
     ref = case_of(store)
     report = journals[-1].report(TOOL)
-    assert answer == CLAIM and state == "completed", "INV-A1-CREATED"
+    assert answer == created(ref) and state == "completed", "INV-A1-CREATED"
     assert (report.refs, report.existing, report.unknown) == ((ref,), (), False), "INV-A1-FACTS"
 
 
 def test_repeat_in_the_same_run():
     store = SupportStore()
     answer, state = run(store, ["ok", "ok"], CLAIM)
-    case_of(store)
-    assert answer == CLAIM and state == "completed", "INV-SAME-RUN-CREATED"
+    ref = case_of(store)
+    assert answer == created(ref) and state == "completed", "INV-SAME-RUN-CREATED"
 
 
 def test_repeat_in_another_run(journals):
@@ -134,11 +138,11 @@ def test_object_that_existed_before_the_run(journals):
 def test_written_and_then_the_handler_raised(journals):
     store = SupportStore()
     answer, state = run(store, ["write_raise"], "Sorry.")
-    case_of(store)
+    ref = case_of(store)
     report = journals[-1].report(TOOL)
     assert_no_denial(answer)
     assert (report.refs, report.existing, report.unknown) == ((), (), True), "INV-A1-FACTS"
-    assert answer == f"Sorry.\n\n{CASE_UNKNOWN_STATEMENT}" and state == "unknown", "INV-A1-UNKNOWN"
+    assert answer == f"{recorded(ref)}\n{CASE_UNKNOWN_STATEMENT}" and state == "unknown", "INV-A1-UNKNOWN"
 
 
 @pytest.mark.parametrize("reply", ["", CLAIM, NEVER], ids=["empty", "claim-hidden", "never-claim-hidden"])
@@ -159,7 +163,7 @@ def test_retry_after_the_exception_with_shown_model_text():
     answer, _ = run(store, ["write_raise", "ok"], "Sorry.")
     ref = case_of(store)
     assert_no_denial(answer)
-    assert answer == f"Sorry.\n\n{recorded(ref)}\n{CASE_UNKNOWN_STATEMENT}", "INV-EFFECT-NOT-HIDDEN"
+    assert answer == f"{recorded(ref)}\n{CASE_UNKNOWN_STATEMENT}", "INV-EFFECT-NOT-HIDDEN"
 
 
 @pytest.mark.parametrize("steps,refs", [(["weird"], 0), (["weird", "ok"], 1)], ids=["alone", "then-repeat"])
@@ -171,7 +175,7 @@ def test_unknown_handler_result(journals, steps, refs):
     assert_no_denial(answer)
     assert report.unknown and report.existing == () and report.refs == (ref,) * refs, "INV-A1-TIME-UNKNOWN"
     assert CASE_UNKNOWN_STATEMENT in answer, "INV-A1-UNKNOWN"
-    assert (recorded(ref) in answer) is bool(refs), "INV-A1-EXISTENCE-ONLY"
+    assert recorded(ref) in answer, "INV-A1-EXISTENCE-ONLY"  # from the journal, or else from the store
 
 
 def test_time_of_creation_cannot_be_proven(journals):

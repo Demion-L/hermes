@@ -15,7 +15,7 @@ Capability владеет предметным поведением: инстр�
 В tenant-композиции дополнительно подставляется `tenant_id`, и обработчики отказывают при несовпадении с хранилищем.
 
 - **Pre-steps:** классификация (`degrade`) — только если передан классификатор; оценка возврата (`continue`) — только если есть evaluator.
-- **Composer возвратов:** детерминированная часть ответа о возврате; текст модели на эту тему отбрасывается по эвристике ключевых слов ([refund_response.py](../../src/supportops_agent/business/refund_response.py)).
+- **Composer:** весь ответ собирается из шаблонов ([templates.py](../../src/hermes_capabilities/supportops/templates.py)) по проверенным результатам handler'ов, разрешённого чтения store и решения политики; текст модели клиенту не показывается. Сообщение о возврате выбирает [refund_response.py](../../src/supportops_agent/business/refund_response.py).
 - **Политика:** окно 40 дней и ещё 5 дней для исключения, `refund-policy-v1` ([policy.py](../../src/supportops_agent/business/policy.py), [test_policy.py](../../tests/test_policy.py)). Это демонстрационная политика.
 
 **Отличие пути воркера.** [assembly.py](../../src/hermes_demo/assembly.py) создаёт `SupportOpsCapabilityFactory()` без классификатора. Поэтому в сервисном пути шага классификации нет, оценка возврата не получает намерения и policy-first ответ о возврате не формируется; demo-профиль разрешает только `lookup_order` и `create_support_case`. Классификация и refund-цепочка работают в `SupportAgent` ([agent.py](../../src/hermes_capabilities/supportops/agent.py)) — библиотечной сборке, которую используют тесты и evaluation.

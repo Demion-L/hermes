@@ -5,6 +5,8 @@
 Маркеры синтетические; проверяется ВЕСЬ сериализованный trace.
 """
 
+from hermes_capabilities.supportops.capability import SupportComposer
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -405,8 +407,23 @@ def _final(agent):
     return [s for s in agent.last_run.steps if s.step_type == AgentStepType.FINAL][0]
 
 
-# 1. секрет в финальном ответе: клиент получает ответ, trace — только метаданные
-def test_final_answer_secret_not_in_trace_but_returned_to_client():
+# 1. секрет в тексте модели: клиенту он не попадает, в trace — только метаданные
+def test_final_answer_secret_in_model_text_reaches_neither_client_nor_trace():
+    client = _UsageClient(None, text=f"Hi {SECRET} {EMAIL}")
+    agent = _new_agent(client, context=support_agent_context())
+    answer = agent.run(_ticket())
+    assert answer == EN["case.unconfirmed"], "INV-I2-NO-MODEL-TEXT"
+    _assert_clean(agent)
+    assert _final(agent).output == {
+        "answer_length": len(answer),
+        "response_generated": True,
+        "llm_text_dropped": True,
+    }
+
+
+def test_final_answer_secret_not_in_trace_but_returned_to_client(monkeypatch):
+    # an answer that does carry a secret (a defective composer): the client gets it, the trace does not
+    monkeypatch.setattr(SupportComposer, "compose", lambda self, outcomes, llm_text: (llm_text, {}))
     client = _UsageClient(None, text=f"Hi {SECRET} {EMAIL}")
     agent = _new_agent(client, context=support_agent_context())
     answer = agent.run(_ticket())

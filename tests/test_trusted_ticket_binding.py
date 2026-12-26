@@ -4,6 +4,7 @@ The ticket a support case is opened for comes from the application's trusted
 SupportTicket, never from model arguments. Checks run before CASES is touched.
 """
 
+from hermes_capabilities.supportops.capability import SupportComposer
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -116,7 +117,17 @@ def test_f7_t1_model_cannot_supply_ticket_or_trusted_fields(spy, field):
     assert spy.accessed == [] and dict(spy) == {}
 
 
-def test_f7_t1_agent_rejects_injected_ticket_id_without_side_effects(spy):
+def test_f7_t1_agent_rejects_injected_ticket_id_without_side_effects(spy, monkeypatch):
+    # The composer now reads the run's own cases for every granted run, so "no case data touched"
+    # is checked where it was about: up to composition, i.e. on the way of the rejected call.
+    before_composition = []
+    compose = SupportComposer.compose
+
+    def witness(self, outcomes, llm_text):
+        before_composition.append((list(spy.accessed), dict(spy)))
+        return compose(self, outcomes, llm_text)
+
+    monkeypatch.setattr(SupportComposer, "compose", witness)
     agent = _agent(
         {"ticket_id": VICTIM, "reason": "payment_problem", "priority": "high"}
     )
@@ -125,7 +136,8 @@ def test_f7_t1_agent_rejects_injected_ticket_id_without_side_effects(spy):
     step = _tool_step(agent)
     assert step.error and "Invalid arguments" in step.error
     assert step.output is None
-    assert spy.accessed == [] and dict(spy) == {}
+    assert before_composition == [([], {})]
+    assert dict(spy) == {}
 
 
 def test_llm_schema_has_no_ticket_or_trusted_fields():

@@ -1,3 +1,4 @@
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -10,6 +11,11 @@ from hermes_capabilities.supportops.executor import ToolResult
 import pytest
 from pydantic import ValidationError
 from hermes_capabilities.supportops.run_manager import AgentRunManager
+
+
+# The seeded order_001, as the templates state it: no word of it comes from the model.
+DELIVERED = "\n".join([EN["order.delivered"].format(order="order_001"),
+                       EN["order.total"].format(order="order_001", amount="129.99", currency="EUR")])
 
 
 class FakeUsage:
@@ -116,7 +122,7 @@ def test_agent_executes_tool_and_returns_final_answer():
 
     answer = agent.run(ticket)
 
-    assert answer == "Your order has been delivered."
+    assert answer == DELIVERED
 
     assert len(client.responses.calls) == 2
 
@@ -159,7 +165,7 @@ def test_agent_returns_tool_error_to_model(monkeypatch):
 
     answer = agent.run(ticket)
 
-    assert answer == "I could not retrieve your order information."
+    assert answer == EN["order.unavailable"]
 
     second_call = client.responses.calls[1]
 
@@ -283,8 +289,9 @@ def test_agent_creates_execution_trace():
     assert final_step.step_type == AgentStepType.FINAL
     assert final_step.input is None
     assert final_step.output == {
-        "answer_length": len("Your order has been delivered."),
+        "answer_length": len(DELIVERED),
         "response_generated": True,
+        "llm_text_dropped": True,
     }
     assert final_step.error is None
 
@@ -457,7 +464,7 @@ def test_agent_executes_multiple_tool_calls_from_a_single_response():
 
     answer = agent.run(ticket)
 
-    assert answer == "Your order was delivered. Contact: john@example.com."
+    assert answer == f"{DELIVERED}\n{EN['customer.found']}"
     assert len(client.responses.calls) == 2
 
     second_call = client.responses.calls[1]
@@ -553,7 +560,7 @@ def test_agent_executes_sequential_tool_calls_across_multiple_rounds():
 
     answer = agent.run(ticket)
 
-    assert answer == "Your order was delivered. Contact: john@example.com."
+    assert answer == f"{DELIVERED}\n{EN['customer.found']}"
     assert len(client.responses.calls) == 3
 
     assert client.responses.calls[1]["previous_response_id"] == "response_1"
@@ -631,7 +638,7 @@ def test_agent_reports_invalid_tool_arguments_to_model_instead_of_crashing():
 
     answer = agent.run(ticket)
 
-    assert answer == "I need an order ID to look that up."
+    assert answer == EN["case.unconfirmed"]
 
     second_call = client.responses.calls[1]
 
@@ -690,7 +697,7 @@ def test_agent_reports_malformed_tool_arguments_json_to_model():
 
     answer = agent.run(ticket)
 
-    assert answer == "Could you resend your order ID?"
+    assert answer == EN["case.unconfirmed"]
 
     second_call = client.responses.calls[1]
     tool_output = second_call["input"][0]

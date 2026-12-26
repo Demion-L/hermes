@@ -1,3 +1,4 @@
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.tools import (  # noqa: E402
     support_tools,
     tools_by_name,
@@ -72,7 +73,8 @@ def test_order_status_inquiry_resolves_via_lookup_order():
 
     answer = agent.run(ticket)
 
-    assert answer == "Your order order_001 was delivered on 2026-07-20."
+    assert answer == "\n".join([EN["order.delivered"].format(order="order_001"),
+                                EN["order.total"].format(order="order_001", amount="129.99", currency="EUR")])
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
 
@@ -105,7 +107,8 @@ def test_customer_account_inquiry_resolves_via_lookup_customer():
 
     answer = agent.run(ticket)
 
-    assert answer == "Your account is registered under john@example.com."
+    assert answer == EN["customer.found"]
+    assert "john@example.com" not in answer  # no PII in answers (MT-06)
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
 
@@ -152,8 +155,9 @@ def test_combined_order_and_customer_inquiry_resolves_sequentially():
 
     answer = agent.run(ticket)
 
-    assert "shipped" in answer
-    assert "alice@example.com" in answer
+    assert EN["order.shipped"].format(order="order_002") in answer
+    assert EN["customer.found"] in answer and "alice@example.com" not in answer
+    assert "notify" not in answer  # the model's promise is not repeated
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
     tool_steps = [
@@ -200,7 +204,8 @@ def test_unknown_order_is_reported_back_to_customer_gracefully():
 
     answer = agent.run(ticket)
 
-    assert "couldn't find" in answer
+    assert answer == EN["order.not_found"]
+    assert "order_999" not in answer  # the model's argument is not a fact
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
     tool_step = agent.last_run.steps[1]
@@ -246,9 +251,9 @@ def test_tool_outage_is_surfaced_to_customer_without_crashing_the_run(monkeypatc
 
     answer = agent.run(ticket)
 
-    # ADR-014: nothing was escalated, so the model's claim is withheld and replaced by the fact.
+    # ADR-014: nothing was escalated. The model's claim is never read; the outage is stated.
     assert "escalated" not in answer
-    assert "no support case is confirmed" in answer
+    assert answer == EN["order.unavailable"]
     assert agent.last_run.status == AgentRunStatus.COMPLETED
 
     tool_step = agent.last_run.steps[1]

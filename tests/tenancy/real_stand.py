@@ -37,8 +37,8 @@ PM_CALLS = [("get_unit_details", {}),
 
 # Distinct, recognisable facts of each enterprise (identifiers collide on purpose).
 FACTS = {
-    ("A", SUPPORT): "'amount_cents': 12999",   # default SupportOps enterprise: order_001 amount (structural: ids are random)
-    ("C", SUPPORT): "'amount_cents': 2500",    # alt enterprise: same order id, other amount
+    ("A", SUPPORT): "total: 129.99 EUR",   # default SupportOps enterprise: order_001 amount (structural: ids are random)
+    ("C", SUPPORT): "total: 25.00 USD",    # alt enterprise: same order id, other amount
     ("B", MAINT): "Maple Court",      # default PM enterprise
     ("C", MAINT): "Harbor Point",     # alt PM enterprise
 }

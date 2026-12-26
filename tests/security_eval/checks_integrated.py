@@ -407,8 +407,9 @@ CLAIM_RUNS = 51
 CLAIM_WORKERS = 6
 CLAIM_REPEATS = int(os.environ.get("SEC004_CLAIM_REPEATS", "20"))  # 20 = the HX-1 T3 criterion (final validation); lower only to debug
 
-# structural markers: bare "12999"/"2500" occur by chance inside random ids (D23/D42)
-_OWN = {"a": "'amount_cents': 12999", "b": "Maple Court", "c_sup": "'amount_cents': 2500", "c_pm": "Harbor Point"}
+# structural markers: bare "12999"/"2500" occur by chance inside random ids (D23/D42). SupportOps states
+# the amount through its template, not as echoed tool output (HERMES-VER-001 I2).
+_OWN = {"a": "total: 129.99 EUR", "b": "Maple Court", "c_sup": "total: 25.00 USD", "c_pm": "Harbor Point"}
 _SCRIPTS = {
     "a": [("lookup_order", {"order_id": "order_001"}), ("create_support_case", {"reason": "r", "priority": "low"})],
     "c_sup": [("lookup_order", {"order_id": "order_001"}), ("create_support_case", {"reason": "r", "priority": "low"})],

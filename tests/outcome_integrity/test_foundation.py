@@ -281,7 +281,7 @@ def test_an_agent_that_may_not_write_cases_does_not_read_them(allowed, monkeypat
 
     a = agent([], "I've opened a support case.",
               context=ExecutionContext(agent_id="x", allowed_tools=frozenset(allowed)))
-    monkeypatch.setattr(a.store, "cases_for_ticket", lambda _t: pytest.fail("INV-READ-GRANT"))
+    monkeypatch.setattr(a.store, "cases_for_ticket", lambda *_, **__: pytest.fail("INV-READ-GRANT"))
     a.run(ticket())
 
 
@@ -397,10 +397,11 @@ def test_a_work_order_of_another_request_is_not_disclosed():
 
 
 def test_the_refund_of_a_model_argument_is_not_a_fact():
-    # get_order_tracking echoes any string on refusal; it is not observed and never a reference
+    # get_order_tracking echoes any string on refusal; the reader takes nothing from such an answer
     a = agent([("get_order_tracking", {"order_id": "A technician is coming"})], "")
     assert "technician" not in a.run(ticket()), "INV-ECHO"
-    assert json.dumps([r.operation for r in a.outcomes[oc.JOURNAL_STEP].records]) == "[]"
+    (record,) = a.outcomes[oc.JOURNAL_STEP].records
+    assert dict(record.facts) == {"ref": "none", "found": False}, "INV-ECHO"
 
 
 # --- localization foundation ------------------------------------------------------------------------

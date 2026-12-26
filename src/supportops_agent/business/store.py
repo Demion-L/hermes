@@ -47,6 +47,9 @@ class SupportStore:
         self._orders = dict(orders) if orders is not None else mock_data.seed_orders()
         self._tracking = copy.deepcopy(tracking) if tracking is not None else mock_data.seed_tracking()
         self._cases: dict[str, SupportCase] = {}
+        # case id -> trusted customer that created it. Kept beside the case: ``SupportCase`` and
+        # ``snapshot()`` do not change. A case without an origin belongs to no customer.
+        self._case_origin: dict[str, str] = {}
         self._lock = threading.RLock()
 
     # --- tenant guard -------------------------------------------------------------
@@ -83,37 +86,51 @@ class SupportStore:
             return [c["email"] for cid, c in self._customers.items() if cid != exclude]
 
     # --- cases (the only mutable business state) ------------------------------------
-    def case_id(self, ticket_id: str, reason: str) -> str:
+    def case_id(self, ticket_id: str, reason: str, *, customer_id: str | None = None) -> str:
         """Deterministic id of the logical request. Tenant-salted when the store has a tenant, so a
         case id of one tenant can never collide with / be guessed from another's. Unsalted stores
         keep the historical value."""
 
         key = f"{ticket_id}\n{' '.join(reason.split()).casefold()}"
+        if customer_id is not None:  # only when the plain id is held by another customer
+            key = f"customer\x00{customer_id}\x00{key}"
         if self.tenant_id is not None:
             key = f"{self.tenant_id}\n{key}"
         return "case_" + hashlib.sha256(key.encode()).hexdigest()[:10]
 
     def create_case_atomic(
-        self, case_id: str, ticket_id: str, build: Callable[[], SupportCase]
+        self, case_id: str, ticket_id: str, build: Callable[[], SupportCase], *, customer_id: str | None = None
     ) -> tuple[str, SupportCase | None]:
-        """Atomic get-or-create. Returns ``("created"|"already_exists", case)`` or
-        ``("collision", None)`` when the id exists for a different ticket (not disclosed)."""
+        """Atomic get-or-create. Returns ``("created"|"already_exists", case)``;
+        ``("collision", None)`` when the id exists for a different ticket; ``("foreign", None)`` when
+        it exists for this ticket but another customer. Neither discloses the case."""
 
         with self._lock:
             existing = self._cases.get(case_id)
             if existing is not None:
                 if existing.ticket_id != ticket_id:
                     return "collision", None
+                if self._case_origin.get(case_id) != customer_id:
+                    return "foreign", None
                 return "already_exists", existing.model_copy(deep=True)
             case = build()
             self._cases[case_id] = case
+            if customer_id is not None:
+                self._case_origin[case_id] = customer_id
             return "created", case.model_copy(deep=True)
 
-    def cases_for_ticket(self, ticket_id: str) -> list[SupportCase]:
-        """Copies of the cases of one ticket (the caller supplies the trusted ticket id)."""
+    def cases_for_ticket(self, ticket_id: str, *, customer_id: str | None = None) -> list[SupportCase]:
+        """Copies of the cases of one ticket (the caller supplies the trusted ids). With
+        ``customer_id``, only that customer's cases; without it, all (application-side inspection,
+        never a customer answer)."""
 
         with self._lock:
-            return [c.model_copy(deep=True) for c in self._cases.values() if c.ticket_id == ticket_id]
+            return [
+                c.model_copy(deep=True)
+                for c in self._cases.values()
+                if c.ticket_id == ticket_id
+                and (customer_id is None or self._case_origin.get(c.case_id) == customer_id)
+            ]
 
     def cases_snapshot(self) -> dict[str, SupportCase]:
         with self._lock:

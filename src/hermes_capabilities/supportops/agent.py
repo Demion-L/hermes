@@ -149,14 +149,15 @@ class SupportAgent(AgentRuntime):
     def _readable_store(self) -> SupportStore | None:
         """The store, if the application's allow-list lets this agent write cases; else no reads.
 
-        The policy is not asked: it decides calls, not reads. A replaced policy may deny more than
-        the list does, so with one nothing is read (fail-closed).
+        The policy is not asked: it decides calls, not reads. Only the standard allow-list policy
+        is known to allow what the list allows: with a replaced policy, or with none (every call is
+        then refused), nothing is read (fail-closed).
         """
 
         spec = next((t for t in self._tools if t.name == "create_support_case"), None)
         if spec is None or spec.requires_approval or self._context is None:
             return None
-        if self._policy is not None and type(self._policy) is not AllowListPolicy:
+        if type(self._policy) is not AllowListPolicy:
             return None
         return self.store if spec.name in self._context.allowed_tools else None
 

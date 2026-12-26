@@ -5,9 +5,11 @@ the core only through ``hermes_core`` contracts (``Capability``, ``PreStep``, ``
 ``ToolSpec``). The capability never receives an ``ExecutionContext`` or a policy (G8).
 """
 
+import dataclasses
 import re
 from collections.abc import Sequence
 from functools import partial
+from types import MappingProxyType
 
 from hermes_core.contracts import (
     Capability,
@@ -22,17 +24,20 @@ from hermes_core.runtime import UNKNOWN_TOOL_LABEL, _failure_code as _core_failu
 from hermes_core.trace import AgentStepType
 from hermes_core.tracing import safe_usage as _safe_usage
 
+from hermes_capabilities.messages import DEFAULT_LOCALE, Message
 from hermes_capabilities.outcomes import (
     ActionReport,
     JournalStep,
+    Label,
+    OperationRecord,
     Outcome,
     OutcomeRecorder,
     Reading,
     StoredRecord,
     Subject,
-    claims_unconfirmed_action,
     journal_of,
 )
+from hermes_capabilities.supportops.templates import CATALOG, EN
 from hermes_capabilities.supportops.tools import SUPPORT_TOOL_NAMES, support_tools
 from supportops_agent.business.policy import PolicyDecisionType
 from supportops_agent.business.refund_evaluation import (
@@ -41,7 +46,12 @@ from supportops_agent.business.refund_evaluation import (
     RefundEvaluationStatus,
 )
 from supportops_agent.business.store import SupportStore
-from supportops_agent.business.refund_response import build_policy_context, compose_final_answer
+from supportops_agent.business.refund_response import (
+    DECISION_MESSAGES,
+    NO_DECISION_MESSAGE,
+    build_policy_context,
+    statement_id,
+)
 from supportops_agent.classification import (
     CLASSIFIER_MODEL_NAME,
     ClassificationError,
@@ -61,27 +71,15 @@ REFUND_STEP = "refund_evaluation"
 _CASE_TOOL = "create_support_case"
 _CASE_SUBJECT = ("trusted_customer_id", "trusted_ticket_id")
 
-CASE_UNCONFIRMED_STATEMENT = (
-    "I cannot confirm that any action was taken: no support case is confirmed for this request "
-    "and nobody is confirmed as notified."
-)
-CASE_EARLIER_STATEMENT = (
-    "Support case {ref} is on record for this ticket. I cannot confirm any other action, "
-    "and nobody is confirmed as notified."
-)
-CASE_EXISTING_STATEMENT = (
-    "Support case {ref} was already on record for this ticket; no new case was created. "
-    "No person is confirmed as notified."
-)
-CASE_UNKNOWN_STATEMENT = "I could not confirm the result of an attempt to create a support case."
-CASE_FAILED_STATEMENT = "An attempt to create a support case failed."
+CASE_UNCONFIRMED_STATEMENT = EN["case.unconfirmed"]
+CASE_EARLIER_STATEMENT = EN["case.earlier"]
+CASE_EXISTING_STATEMENT = EN["case.existing"]
+CASE_UNKNOWN_STATEMENT = EN["case.unknown"]
+CASE_FAILED_STATEMENT = EN["case.failed"]
 
 # Fail-closed ответ при ожидаемой ошибке классификации (M03-D3): фиксированный,
 # не генерируется LLM, не зависит от тикета и не содержит диагностики.
-CLASSIFICATION_FAILURE_RESPONSE = (
-    "We're unable to process your request right now. "
-    "Please try again later or contact support."
-)
+CLASSIFICATION_FAILURE_RESPONSE = CATALOG.render([Message("general.unable")])
 
 # Допустимые значения ClassificationError.kind в trace (F-1); прочее -> "unknown".
 _SAFE_CLASSIFICATION_KINDS = frozenset({"invalid_output", "api_error"})
@@ -329,71 +327,253 @@ def _read_case(result) -> Reading:
 
 
 def _cases_on_record(store: SupportStore, subject: Subject) -> list[StoredRecord]:
-    """Cases of the run's trusted ticket only (subject keys: customer, ticket)."""
+    """Cases of the run's trusted tenant, customer and ticket only (subject keys: customer, ticket)."""
 
     store.require_tenant(subject.tenant)
-    _customer_id, ticket_id = subject.keys
-    return [StoredRecord(_CASE_TOOL, case.case_id) for case in store.cases_for_ticket(ticket_id)]
-
-
-def _case_statements(report: ActionReport, *, replaces_model_text: bool) -> list[str]:
-    """Facts to add. A plain success adds nothing unless model text was withheld; next to an
-    unresolved attempt the confirmed records are always named, so their effect is not lost."""
-
-    refs = report.refs if replaces_model_text or report.unknown else ()
-    lines = [
-        CASE_EXISTING_STATEMENT.format(ref=ref)
-        if ref in report.existing
-        else f"Support case {ref} is recorded for this ticket. No person is confirmed as notified."
-        for ref in refs
+    customer_id, ticket_id = subject.keys
+    return [
+        StoredRecord(_CASE_TOOL, case.case_id)
+        for case in store.cases_for_ticket(ticket_id, customer_id=customer_id)
     ]
-    if report.unknown:
-        lines.append(CASE_UNKNOWN_STATEMENT)
-    if report.failed:
-        lines.append(CASE_FAILED_STATEMENT)
+
+
+# --- readers of the read tools: facts only from fields of a successful answer --------------------
+# An answer "nothing matches" is a completed lookup with ``found=False`` and no value taken from it:
+# the identifier it may echo is the model's argument.
+
+_NOT_FOUND = MappingProxyType({"ref": "none", "found": False})
+_TRACKING_KINDS = frozenset({"tracking_found", "not_shipped", "no_shipment"})
+
+
+def _optional(name: str, value) -> dict[str, object]:
+    """One display fact of a system-of-record field, or nothing when it cannot be shown."""
+
+    text = value if type(value) is str else ""
+    return {name: Label(text)} if 0 < len(text) <= 80 and text.isprintable() else {}
+
+
+def _read_order(result) -> Reading:
+    if result is None:
+        return Reading.completed(**_NOT_FOUND)
+    if "outcome" in result:  # identity refusal
+        return Reading.failed()
+    cents = result["amount_cents"]
+    return Reading.completed(
+        ref=result["order_id"], found=True, status=str(result["status"]),
+        amount=f"{cents // 100}.{cents % 100:02d}", currency=result["currency"],
+    )
+
+
+def _read_tracking(result) -> Reading:
+    outcome = result["outcome"]
+    if outcome == "order_not_found":
+        return Reading.completed(**_NOT_FOUND)
+    if outcome == "identity_verification_required":
+        return Reading.failed()
+    if outcome not in _TRACKING_KINDS:
+        return Reading.unknown()
+    facts = {"ref": result["order_id"], "found": True, "kind": outcome}
+    if outcome == "no_shipment":
+        facts["status"] = str(result["order_status"])
+    if outcome == "tracking_found":
+        facts["shipment"] = str(result["shipment_status"])
+        for name, key in (("carrier", "carrier"), ("number", "tracking_number"), ("date", "last_update")):
+            facts.update(_optional(name, result.get(key)))
+    return Reading.completed(**facts)
+
+
+def _read_customer(result) -> Reading:
+    if result is None:
+        return Reading.completed(**_NOT_FOUND)
+    if "outcome" in result:
+        return Reading.failed()
+    return Reading.completed(ref=result["customer_id"], found=True)  # no PII in answers (MT-06)
+
+
+_REFUND_DECISIONS = MappingProxyType({decision.value: message for decision, message in DECISION_MESSAGES.items()})
+_REFUND_STATUSES = MappingProxyType({
+    "order_not_verified": "refund.order_not_found",
+    "facts_unavailable": NO_DECISION_MESSAGE,
+    "policy_error": NO_DECISION_MESSAGE,
+})
+
+
+def _read_eligibility(result) -> Reading:
+    outcome = result["outcome"]
+    if outcome == "identity_verification_required":
+        return Reading.failed()
+    if outcome == "evaluated":
+        message = _REFUND_DECISIONS.get(result.get("decision"), NO_DECISION_MESSAGE)
+    elif outcome in _REFUND_STATUSES:
+        message = _REFUND_STATUSES[outcome]
+    else:
+        return Reading.unknown()
+    return Reading.completed(ref=message)
+
+
+_READERS = MappingProxyType({
+    "lookup_order": _read_order,
+    "get_order_tracking": _read_tracking,
+    "lookup_customer": _read_customer,
+    "check_refund_eligibility": _read_eligibility,
+})
+
+
+def _observed(recorder: OutcomeRecorder, spec: ToolSpec) -> ToolSpec:
+    """``spec`` recording its outcome in the run journal, or ``spec`` itself when it cannot be
+    attributed to the run's subject (then the answer says nothing about it)."""
+
+    if spec.name == _CASE_TOOL:
+        return recorder.observe(spec, _CASE_SUBJECT, _read_case)
+    reader = _READERS.get(spec.name)
+    if reader is None or "trusted_customer_id" not in spec.trusted_params:
+        return spec
+    if "trusted_ticket_id" not in spec.trusted_params:
+        # The journal is keyed by (customer, ticket): inject the trusted ticket, drop it before
+        # the handler (handoff §8).
+        handler = spec.handler
+        spec = dataclasses.replace(
+            spec,
+            handler=lambda trusted_ticket_id=None, **kwargs: handler(**kwargs),
+            trusted_params={**spec.trusted_params, "trusted_ticket_id": "ticket_id"},
+        )
+    return recorder.observe(spec, _CASE_SUBJECT, reader)
+
+
+# --- sentences --------------------------------------------------------------------------------
+
+_ORDER_STATUSES = frozenset({"paid", "shipped", "delivered", "cancelled", "refunded"})
+_SHIPMENT_STATUSES = frozenset({"in_transit", "delivered"})
+
+
+def _status_message(order: str, status: str) -> Message:
+    return Message(f"order.{status}" if status in _ORDER_STATUSES else "order.other", {"order": order})
+
+
+def _order_messages(operation: str, facts) -> list[Message]:
+    order = facts["ref"]
+    if operation == "lookup_order":
+        total = {"order": order, "amount": facts["amount"], "currency": facts["currency"]}
+        return [_status_message(order, facts["status"]), Message("order.total", total)]
+    kind = facts["kind"]
+    if kind == "not_shipped":
+        return [Message("tracking.not_shipped", {"order": order})]
+    if kind == "no_shipment":
+        return [_status_message(order, facts["status"]), Message("tracking.no_shipment", {"order": order})]
+    shipment = facts["shipment"] if facts["shipment"] in _SHIPMENT_STATUSES else "other"
+    lines = [Message(f"tracking.{shipment}", {"order": order})]
+    for name, message in (("carrier", "tracking.carrier"), ("number", "tracking.number"), ("date", "tracking.updated")):
+        if name in facts:
+            lines.append(Message(message, {"order": order, name: str(facts[name])}))
+    return lines
+
+
+def _split(records: Sequence[OperationRecord], *operations: str):
+    """(facts of found records, whether something was not found, whether an attempt gave no result).
+
+    Arguments are not recorded, so a later success cannot be matched to an earlier failure: both are said.
+    """
+
+    mine = [r for r in records if r.operation in operations]
+    done = [r for r in mine if r.outcome is Outcome.COMPLETED]
+    found = [(r.operation, r.facts) for r in done if r.facts.get("found")]
+    return found, any(r.facts.get("found") is False for r in done), len(done) < len(mine)
+
+
+def _read_messages(records: Sequence[OperationRecord]) -> list[Message]:
+    lines: list[Message] = []
+    orders, missing, unavailable = _split(records, "lookup_order", "get_order_tracking")
+    for operation, facts in orders:
+        lines += _order_messages(operation, facts)
+    if missing:
+        lines.append(Message("order.not_found_some" if orders else "order.not_found"))
+    if unavailable:
+        answered = orders or missing
+        lines.append(Message("order.unavailable_some" if answered else "order.unavailable"))
+
+    profiles, missing, unavailable = _split(records, "lookup_customer")
+    if profiles:
+        lines.append(Message("customer.found"))
+    if missing and not profiles:
+        lines.append(Message("customer.not_found"))
+    # the only profile a run can find is its own, so having found it answers the question
+    if unavailable and not profiles:
+        lines.append(Message("customer.unavailable"))
+    return lines
+
+
+def _eligibility_messages(records: Sequence[OperationRecord]) -> list[Message]:
+    mine = [r for r in records if r.operation == "check_refund_eligibility"]
+    done = [r.facts["ref"] for r in mine if r.outcome is Outcome.COMPLETED]
+    results = list(dict.fromkeys(done))
+    if not results:
+        return [Message("refund.unavailable")] if mine else []
+    lines = [Message("refund.differs" if len(results) > 1 else results[0])]
+    if len(done) < len(mine):
+        lines.append(Message("refund.unavailable_some"))
+    return lines
+
+
+def _case_messages(report: ActionReport) -> list[Message]:
+    """This run's cases. New, already there and "only known to exist" are never confused."""
+
+    lines = []
+    for ref in report.refs:
+        if ref in report.existing:
+            # "no new case was created" speaks for the whole answer: only when none was
+            all_existing = len(report.existing) == len(report.refs)
+            message = "case.existing" if all_existing else "case.existing_among_others"
+        else:
+            message = "case.recorded" if report.unknown else "case.created"
+        lines.append(Message(message, {"ref": ref}))
     return lines
 
 
 class SupportComposer:
-    """Refund statement plus support-case facts from the run journal and the store (ADR-014).
+    """The answer, from templates and trusted facts only (ADR-014, D65).
 
-    Model text that appears to claim an action the journal cannot confirm is withheld. That filter is a
-    keyword heuristic: other free text passes, so SupportOps answers carry no general guarantee.
+    Facts: the refund policy step, the run journal of the tool handlers and, when the application
+    granted it, the business store. The model's text is never read into the answer.
     """
 
-    def __init__(self, refund: "RefundComposer | None"):
+    def __init__(self, refund: "RefundComposer | None", locale: str = DEFAULT_LOCALE):
         self._refund = refund
+        self._locale = locale
 
     def compose(self, outcomes, llm_text: str):
         journal = journal_of(outcomes)
         journal.close()
         report = journal.report(_CASE_TOOL)
-        answer, extra = self._refund.compose(outcomes, llm_text) if self._refund else (llm_text, {})
-        # a partly failed or unknown attempt does not back "I opened it"
-        created = len(report.refs) > len(report.existing) and not (report.failed or report.unknown)
-        # Text the refund filter already withheld cannot claim anything any more.
-        dropped = not extra.get("refund_llm_text_dropped") and claims_unconfirmed_action(
-            llm_text, record_confirmed=created, confirmed_refs=report.refs
-        )
-        known: tuple[str, ...] = ()
-        if dropped:
-            # only now is the past needed: it may back a quoted identifier, and must not be denied
-            known = tuple(dict.fromkeys((*journal.on_record(_CASE_TOOL), *report.refs)))
-            dropped = claims_unconfirmed_action(llm_text, record_confirmed=created, confirmed_refs=known)
-        if dropped:
-            answer = self._refund.compose(outcomes, "")[0] if self._refund else ""
-        # a confirmed record must not leave an empty answer (the worker would report a failed run)
-        lines = _case_statements(report, replaces_model_text=dropped or not (answer or "").strip())
-        if dropped and not report.completed:
-            # an earlier run's record must not be denied
-            lines += [CASE_EARLIER_STATEMENT.format(ref=ref) for ref in known] or [CASE_UNCONFIRMED_STATEMENT]
-        if lines:
-            answer = "\n\n".join(part for part in (answer, "\n".join(lines)) if part)
-        if dropped:
-            extra["action_llm_text_dropped"] = True
+        records = journal.records
+        policy, extra = self._refund.compose(outcomes, llm_text) if self._refund else ([], {})
+        # the policy step speaks for the refund question; the tool's answers only without it
+        lines = [*(policy or _eligibility_messages(records)), *_read_messages(records)]
+
+        cases = _case_messages(report)
+        if not report.completed:
+            # an earlier run's record must not be denied; only existence is claimed
+            known = journal.on_record(_CASE_TOOL)
+            alone = len(known) == 1 and not report.unknown
+            cases = [Message("case.earlier" if alone else "case.recorded", {"ref": ref}) for ref in known]
+        if report.unknown:
+            cases.append(Message("case.unknown"))
+        if report.failed:
+            cases.append(Message("case.failed"))
+        lines += cases
+
+        classification = outcomes.get(CLASSIFICATION_STEP)
+        clarify = getattr(classification, "requires_clarification", False) is True and not policy
+        if not lines:
+            lines = [Message("case.unconfirmed")]
+        if clarify:
+            lines.append(Message("general.clarify"))
+
+        if (llm_text or "").strip():
+            extra["llm_text_dropped"] = True
         if report.state is not Outcome.NOT_PERFORMED:
             extra["support_case_state"] = report.state.value
-        return answer, extra
+        unique = {(m.id, tuple(sorted(m.params.items()))): m for m in lines}
+        return CATALOG.render(list(unique.values()), self._locale), extra
 
 
 class RefundComposer:
@@ -401,10 +581,11 @@ class RefundComposer:
 
     def compose(self, outcomes, llm_text: str):
         result = outcomes.get(REFUND_STEP)
-        answer, dropped = compose_final_answer(result, llm_text)
-        extra = {"refund_llm_text_dropped": dropped} if result is not None else {}
-        return answer, extra
-
+        message = statement_id(result)
+        extra = {} if result is None else {
+            "refund_llm_text_dropped": message is not None and bool((llm_text or "").strip())
+        }
+        return [] if message is None else [Message(message)], extra
 
 def _trace_vocabulary(evaluator) -> dict[str, frozenset[str]]:
     intents = frozenset(_KNOWN_INTENTS | {_UNKNOWN_INTENT_LABEL})
@@ -450,10 +631,7 @@ def support_capability(
     recorder = OutcomeRecorder(
         SUPPORT_CAPABILITY_ID, None if store is None else partial(_cases_on_record, store)
     )
-    observed = tuple(
-        recorder.observe(spec, _CASE_SUBJECT, _read_case) if spec.name == _CASE_TOOL else spec
-        for spec in tools
-    )
+    observed = tuple(_observed(recorder, spec) for spec in tools)
     steps = [JournalStep(recorder, ("customer_id", "ticket_id"))]
     if classifier is not None:
         steps.append(ClassificationStep(classifier))

@@ -1,11 +1,18 @@
-"""SupportOps: model text that claims an unconfirmed action is withheld (bounded heuristic, ADR-014)."""
+"""SupportOps: no model text reaches the customer; business effects are stated from the run journal and store.
+
+Until HERMES-VER-001 I2 the model text passed unless a keyword heuristic caught a claim in it. The claim
+lists stay as adversarial input: now none of them, and no harmless text either, may appear.
+"""
 
 from __future__ import annotations
+
+import re
 
 import pytest
 
 from hermes_capabilities.supportops.agent import SupportAgent
 from hermes_capabilities.supportops.authorization import ExecutionContext, support_agent_context
+from hermes_capabilities.supportops.templates import EN
 from hermes_capabilities.supportops.capability import (
     CASE_EARLIER_STATEMENT,
     CASE_FAILED_STATEMENT,
@@ -85,6 +92,10 @@ def agent(calls, reply, *, tools=None, context=None):
     return SupportAgent(Scripted(calls, reply), context=context or support_agent_context(), tools=tools)
 
 
+def created(ref):
+    return EN["case.created"].format(ref=ref)
+
+
 @pytest.mark.parametrize("claim", CASE_CLAIMS + NEVER_CLAIMS)
 def test_claim_without_a_record_is_withheld(claim):
     a = agent([], claim)
@@ -93,9 +104,11 @@ def test_claim_without_a_record_is_withheld(claim):
 
 
 @pytest.mark.parametrize("claim", CASE_CLAIMS)
-def test_claim_backed_by_a_record_passes(claim):
+def test_a_record_is_stated_in_the_applications_words(claim):
     a = agent([CASE], claim)
-    assert a.run(ticket()) == claim and len(a.store.cases_snapshot()) == 1, "INV-V13-OUTCOME-FROM-EXECUTION"
+    answer = a.run(ticket())
+    (case_id,) = a.store.cases_snapshot()
+    assert answer == created(case_id), "INV-V13-OUTCOME-FROM-EXECUTION"
 
 
 @pytest.mark.parametrize("claim", NEVER_CLAIMS)
@@ -103,12 +116,14 @@ def test_a_case_does_not_prove_that_anyone_was_notified(claim):
     a = agent([CASE], claim)
     answer = a.run(ticket())
     (case_id,) = a.store.cases_snapshot()
-    assert answer == f"Support case {case_id} is recorded for this ticket. No person is confirmed as notified.", "INV-V12-RECORD-NOT-NOTIFICATION"
+    assert answer == created(case_id), "INV-V12-RECORD-NOT-NOTIFICATION"
+    assert "No person is confirmed as notified." in answer
 
 
 @pytest.mark.parametrize("reply", HARMLESS)
-def test_ordinary_text_is_untouched(reply):
-    assert agent([], reply).run(ticket()) == reply
+def test_ordinary_text_is_not_shown_either(reply):
+    # was: untouched. It is not a fact, however harmless it looks.
+    assert agent([], reply).run(ticket()) == CASE_UNCONFIRMED_STATEMENT, "INV-I2-NO-MODEL-TEXT"
 
 
 def test_blocked_case_tool_and_a_model_claiming_success():
@@ -122,7 +137,7 @@ def test_handler_error_is_unconfirmed_even_if_the_model_says_nothing_about_it():
         raise TimeoutError("synthetic")
 
     a = agent([CASE], "Sorry about the damage.", tools=with_tool(support_tools(), "create_support_case", handler=boom))
-    assert a.run(ticket()) == f"Sorry about the damage.\n\n{CASE_UNKNOWN_STATEMENT}"
+    assert a.run(ticket()) == CASE_UNKNOWN_STATEMENT
 
 
 def test_handler_refusal_is_reported_as_failure():
@@ -130,7 +145,7 @@ def test_handler_refusal_is_reported_as_failure():
         return {"outcome": "ticket_context_required"}
 
     a = agent([CASE], "Sorry.", tools=with_tool(support_tools(), "create_support_case", handler=refuse))
-    assert a.run(ticket()) == f"Sorry.\n\n{CASE_FAILED_STATEMENT}"
+    assert a.run(ticket()) == CASE_FAILED_STATEMENT
 
 
 def test_a_record_of_one_ticket_does_not_back_a_claim_on_another():
@@ -140,16 +155,22 @@ def test_a_record_of_one_ticket_does_not_back_a_claim_on_another():
     assert a.run(ticket("ticket_2")) == CASE_UNCONFIRMED_STATEMENT
 
 
-@pytest.mark.parametrize("calls,expected", [([], CASE_UNCONFIRMED_STATEMENT), ([CASE], "I've opened a case.")])
-def test_worker_path(calls, expected):
+@pytest.mark.parametrize("calls", [[], [CASE]], ids=["nothing-done", "case"])
+def test_worker_path(calls):
     configs = InMemoryTenantConfigRepository()
     for config in demo_configs():
         configs.publish(config)
     store = Store(TicketInput(ticket_id="tkt_" + "3" * 32, customer_id="customer_001", message="damaged", order_id=None))
     store.claim = RunClaim(run_id=store.claim.run_id, tenant_id=DEMO_A, attempt=1, lease_owner="w1",
                            ticket=store.claim.ticket, execution_profile="support")
-    executor = MinimalRunExecutor(store, build_composer(configs), Scripted(calls, "I've opened a case."), lease_owner="w1")
-    assert executor.execute_next() and store.answer == expected, "INV-V10-WORKER-CLAIM-WITHHELD"
+    executor = MinimalRunExecutor(store, build_composer(configs), Scripted(calls, "I've opened a case. CANARY"),
+                                  lease_owner="w1")
+    assert executor.execute_next()
+    if calls:
+        ref = re.search(r"case_[0-9a-f]{10}", store.answer).group()
+        assert store.answer == created(ref), "INV-V10-WORKER-CLAIM-WITHHELD"
+    else:
+        assert store.answer == CASE_UNCONFIRMED_STATEMENT, "INV-V10-WORKER-CLAIM-WITHHELD"
 
 
 def test_a_case_does_not_back_another_case_identifier():
@@ -169,9 +190,7 @@ def test_partial_success_does_not_back_the_claim():
         return {"outcome": "created", "case": {"case_id": "case_1"}}
 
     a = agent([CASE, second], "I've opened two cases.", tools=with_tool(support_tools(), "create_support_case", handler=once))
-    assert a.run(ticket()) == (
-        f"Support case case_1 is recorded for this ticket. No person is confirmed as notified.\n{CASE_FAILED_STATEMENT}"
-    )
+    assert a.run(ticket()) == f"{created('case_1')}\n{CASE_FAILED_STATEMENT}"
 
 
 def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
@@ -182,16 +201,16 @@ def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
     assert a.run(ticket()) == CASE_EARLIER_STATEMENT.format(ref=case_id), "INV-V16-EARLIER-RUN-NOT-NEW"  # not denied, not "new"
 
 
-def test_the_identifier_of_an_earlier_record_may_be_quoted():
+def test_an_earlier_record_is_named_from_the_store_not_from_the_model():
     a = agent([CASE], "ok")
     a.run(ticket())
     (case_id,) = a.store.cases_snapshot()
     a.client = Scripted([], f"Please keep {case_id} for reference.")
-    assert a.run(ticket()) == f"Please keep {case_id} for reference."
+    assert a.run(ticket()) == CASE_EARLIER_STATEMENT.format(ref=case_id)
 
 
-@pytest.mark.parametrize("reply,kept", [("I have processed your refund.", False), ("Have a nice day.", True)])
-def test_with_the_refund_evaluator(reply, kept):
+@pytest.mark.parametrize("reply", ["I have processed your refund.", "Have a nice day."])
+def test_with_the_refund_evaluator(reply):
     from supportops_agent.business.refund_evaluation import default_refund_evaluator
     from supportops_agent.classification import ClassificationResult, TicketClassification
 
@@ -206,11 +225,8 @@ def test_with_the_refund_evaluator(reply, kept):
     a = SupportAgent(Scripted([], reply), Refund(), context=support_agent_context(),
                      refund_evaluator=default_refund_evaluator(store_owner.store), store=store_owner.store)
     answer = a.run(SupportTicket(ticket_id="t", customer_id="customer_001", message="refund", order_id="order_001"))
-    assert answer.startswith("Under our current refund policy") or "refund" in answer.casefold()
-    assert (reply in answer) is kept
-    final = a.last_run.steps[-1].output
-    assert final["refund_llm_text_dropped"] is (not kept)
-    assert CASE_UNCONFIRMED_STATEMENT not in answer
+    assert answer == EN["refund.deny"], "INV-I2-NO-MODEL-TEXT"
+    assert a.last_run.steps[-1].output["refund_llm_text_dropped"] is True
 
 
 def test_the_case_state_is_traced():
