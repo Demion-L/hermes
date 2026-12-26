@@ -210,3 +210,24 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** Local merge into main is allowed only after all integration checks pass. No push, no finalization of HERMES-VER-001, no change of `hermes_core` / `hermes_tenancy`, holdout stays closed.
 **Source:** owner brief "OPERATION VERITAS II — G2 Domain Integration"
+
+### DEC-2026-0013 — VERITAS II remediation after the final acceptance: owner decisions D108–D116
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** The independent final acceptance (`docs/hermes/ver-002/research/12-INDEPENDENT-FINAL-ACCEPTANCE.md`) ended with REJECTED (BL-1, BL-2).
+**Decision:**
+- **D108** The independent verdict REJECTED is accepted.
+- **D109** BL-1 and BL-2 are fixed within HERMES-VER-001.
+- **D110** Every object-dependent statement is unambiguously bound to the object actually checked and authorized.
+- **D111** Core, Tenancy and the Outcome Contract stay frozen.
+- **D112** The work order id test gap shown by the surviving mutant is closed.
+- **D113** The opened holdout is kept unchanged as a historical regression dataset. It is no longer an independent unseen holdout.
+- **D114** D103 is confirmed: the I3 Evidence is kept as an archive, with no manual import, renumbering or store edit. The infrastructure problem is registered in MONOLITH as IDEA-041.
+- **D115** A targeted independent re-acceptance by the reviewer is mandatory after the fix.
+- **D116** REC-001, IDEA-006 and the absence of Finnish localization remain commercial blockers.
+
+**Consequences:** No finalization of HERMES-VER-001, ADR-014 stays `proposed`, no push. D103 had no own record here (D75: none is invented); D114 records the confirmation. IDEA-041 is in MONOLITH's own registry: `monolith idea` of this repository does not hold it.
+**Source:** owner brief "OPERATION VERITAS II — REMEDIATIO"

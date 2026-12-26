@@ -225,7 +225,7 @@ def test_with_the_refund_evaluator(reply):
     a = SupportAgent(Scripted([], reply), Refund(), context=support_agent_context(),
                      refund_evaluator=default_refund_evaluator(store_owner.store), store=store_owner.store)
     answer = a.run(SupportTicket(ticket_id="t", customer_id="customer_001", message="refund", order_id="order_001"))
-    assert answer == EN["refund.deny"], "INV-I2-NO-MODEL-TEXT"
+    assert answer == EN["refund.deny"].format(order="order_001"), "INV-I2-NO-MODEL-TEXT"
     assert a.last_run.steps[-1].output["refund_llm_text_dropped"] is True
 
 

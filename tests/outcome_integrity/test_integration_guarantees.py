@@ -419,3 +419,21 @@ def test_a_failed_property_run_leaves_no_journal_bound():
     with pytest.raises(RuntimeError):
         build_runtime(client, PropertyStore()).run(request())
     assert not bound(), "INV-CLOSED-JOURNAL"
+
+
+@pytest.mark.parametrize("ref", ["Technician-has-been-sent", "WO-1", "WO-0001-paid"])
+def test_a_work_order_id_of_the_wrong_shape_is_not_shown(ref):
+    """The record exists and is the caller's own: only the shape of its identifier refuses it (R12)."""
+
+    store = PropertyStore()
+    runtime = build_runtime(Scripted([ORDER]), store)
+    runtime.run(request("REQ-1"))
+    (real,) = store.work_orders
+    store.work_orders[ref] = store.work_orders[real].model_copy(update={"work_order_id": ref})
+    forged = {"outcome": "created", "work_order_id": ref}
+    runtime = build_runtime(
+        Scripted([ORDER]), store,
+        lambda name, h: (lambda **kw: forged) if name == "create_work_order" else h)
+    answer = runtime.run(request("REQ-2"))
+    assert ref not in answer, "INV-WORK-ORDER-ID-SHAPE"
+    assert "I could not confirm whether a work order was created." in answer, "INV-WORK-ORDER-ID-SHAPE"
