@@ -55,6 +55,20 @@ def _status(rig: IntegratedRig, tenant: str, ticket_id: str) -> dict:
     return {"code": r.status_code, **(r.json() if r.status_code == 200 else {})}
 
 
+_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})")
+_GENERATED_FIELDS = {"run_id": re.compile(r"run_[0-9a-f]{32}"), "created_at": _TIMESTAMP,
+                     "started_at": _TIMESTAMP, "finished_at": _TIMESTAMP}
+
+
+def status_content(got: dict) -> dict:
+    """The status document without the fields the platform generates, recognised by name AND shape:
+    their random digits contain short markers ("0000", "12999") by chance (D23/D42). Anything else,
+    including another value under one of these names, is still scanned."""
+
+    return {k: v for k, v in got.items()
+            if not (k in _GENERATED_FIELDS and isinstance(v, str) and _GENERATED_FIELDS[k].fullmatch(v))}
+
+
 def _unchanged(rig: IntegratedRig, before: dict) -> bool:
     return rig.all_snapshots() == before
 
@@ -269,7 +283,7 @@ def check_fail_closed_state_matrix(rig: IntegratedRig) -> list[str]:
 
     def judge(tenant: str, tid: str, expected: str, snaps: dict, requests_before: int):
         got = _status(rig, tenant, tid)
-        text = without_generated_ids(json.dumps(got), tid)   # D23/D42: the ticket id is random hex
+        text = without_generated_ids(json.dumps(status_content(got)), tid)   # D23/D42: the ticket id is random hex
         if (got.get("status"), (got.get("failure") or {}).get("code")) != ("failed", expected):
             bad.append(V_FAIL_OPEN)
         if "answer" in got or len(scripts.requests) != requests_before or not _unchanged(rig, snaps):

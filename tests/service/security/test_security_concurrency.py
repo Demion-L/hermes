@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from conftest import bearer
+from hermes_service.security.dependencies import install_security
 
 REQUESTS_PER_TENANT = 60
 
@@ -21,6 +22,10 @@ async def _fire(app, calls):
 
 
 def test_interleaved_requests_never_cross_tenants_or_scopes(app, env):
+    # This test is about identity under interleaving: every request must be DECIDED. The gate sheds
+    # with 503 whoever waits longer than 1 s for one of its 3 slots (by design), which a loaded
+    # machine reaches with this burst; shedding is checked on its own below.
+    install_security(app, env.verifier, auth_queue_wait_seconds=60.0)
     a = env.issue(tenant_id="tenant-a", credential_id="cred-a", scopes=frozenset({"tickets:read"}))
     b = env.issue(tenant_id="tenant-b", credential_id="cred-b", scopes=frozenset({"tickets:write"}))
     calls = []
@@ -46,6 +51,21 @@ def test_interleaved_requests_never_cross_tenants_or_scopes(app, env):
             assert body["error"]["code"] == "unauthenticated"
     ok = [r for (_, p, _), r in zip(calls, responses, strict=True) if p == "/v1/whoami" and r.status_code == 200]
     assert len(ok) == 2 * REQUESTS_PER_TENANT
+
+
+def test_a_shed_request_carries_no_identity_and_is_never_admitted(app, env):
+    issued = env.issue(tenant_id="tenant-a", credential_id="cred-a", scopes=frozenset({"tickets:read"}))
+    real = env.repo.get_by_prefix
+    env.repo.get_by_prefix = lambda prefix: (time.sleep(0.05), real(prefix))[1]
+    install_security(app, env.verifier, max_concurrent_authentications=1, auth_queue_wait_seconds=0.0)
+    call = ("POST", "/v1/secured-write-probe", {"headers": bearer(issued.key), "content": b"{"})
+
+    responses = asyncio.run(_fire(app, [call] * 20))
+
+    assert {r.status_code for r in responses} == {403, 503}  # decided or shed, never admitted
+    for r in (r for r in responses if r.status_code == 503):
+        assert "tenant-a" not in r.text and "cred-a" not in r.text
+        assert r.headers["retry-after"] == "1"
 
 
 def test_revocation_applies_to_requests_started_after_it_under_load(app, env):
