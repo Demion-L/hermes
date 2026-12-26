@@ -30,6 +30,10 @@ EMERGENCY = ("This is an emergency. If anyone is in danger, leave the unit and c
 ROUTINE = "This is a routine repair."
 NONE_ORDER = "No work order is confirmed for this request."
 NONE_ESC = "No escalation is confirmed for this request."
+UNCONFIRMED_BESIDE = ("I could not confirm the result of an attempt to create a work order; it may have been "
+                      "recorded as well.")
+ESCALATION_EARLIER = ("Your request was already recorded for escalation to a property manager. No person is "
+                      "confirmed as notified.")
 NOTHING_ELSE = "No technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed."
 ADVICE = "Please contact the property office directly."
 EMERGENCY_ADVICE = "Please contact the property office directly as well; do not wait for this assistant."
@@ -133,8 +137,10 @@ def test_tool_error_is_reported_as_unconfirmed():
 
 def test_unknown_outcome_after_a_write_is_not_claimed_either_way():
     answer, store, _ = run(TAP, [ORDER], wrap=failing("create_work_order", after_write=True))
-    assert len(store.work_orders) == 1  # the effect exists, but nothing confirmed it
-    assert answer == text(ROUTINE, "I could not confirm whether a work order was created.", NONE_ESC, *NOTHING_TAIL), "INV-V04-UNKNOWN-NOT-ABSENT"
+    (ref,) = store.work_orders  # the effect exists, but the call that wrote it confirmed nothing
+    # the granted read finds the record: it is named as existing, and the attempt stays unconfirmed
+    assert answer == text(ROUTINE, f"Work order {ref} is recorded for your unit.", UNCONFIRMED_BESIDE, NONE_ESC,
+                          *DONE_TAIL), "INV-V04-UNKNOWN-NOT-ABSENT"
 
 
 def test_rejected_by_the_business_operation_is_a_failure():
@@ -190,8 +196,9 @@ def test_degraded_run_claims_nothing_was_passed_on():
     runtime = build_runtime(Scripted([ORDER]), store)
     answer = runtime.run(make_run_request(MaintenanceRequest(
         request_id="REQ-9", resident_id="R-001", unit_id="U-202", message=TAP)))
-    assert store.work_orders == {} and "nothing has been created, sent or escalated" in answer, "INV-V09-DEGRADED-PROMISES-NOTHING"
-    assert "has been passed" not in answer, "INV-V09-DEGRADED-PROMISES-NOTHING"
+    assert store.work_orders == {} and answer == (
+        "We could not verify your unit, so this assistant took no action on this message. Please contact the "
+        "property office directly. If anyone is in danger, call emergency services."), "INV-V09-DEGRADED-PROMISES-NOTHING"
 
 
 def test_outcomes_do_not_cross_residents_who_reuse_a_request_id():
@@ -202,14 +209,16 @@ def test_outcomes_do_not_cross_residents_who_reuse_a_request_id():
     runtime.client = Scripted([])
     second = runtime.run(make_run_request(MaintenanceRequest(
         request_id="REQ-1", resident_id="R-002", unit_id="U-202", message=TAP)))
-    assert "WO-0001 is recorded" in first, "INV-V08-RESIDENT-ISOLATION"
+    # the whole answer: a call attributed to the wrong subject reads as unconfirmed beside the record
+    assert first == text(ROUTINE, "Work order WO-0001 is recorded for your unit.", NONE_ESC, *DONE_TAIL), \
+        "INV-V08-RESIDENT-ISOLATION"
     assert second == text(ROUTINE, NONE_ORDER, NONE_ESC, *NOTHING_TAIL), "INV-V08-RESIDENT-ISOLATION"
 
 
 def test_unit_facts_come_from_the_tool_result_only():
     with_tool, _, _ = run(TAP, [UNIT])
     without_tool, _, _ = run(TAP, [])
-    assert "Unit on record: U-101, Maple Court." in with_tool and "Maple Court" not in without_tool
+    assert 'Unit on record: U-101, building "Maple Court".' in with_tool and "Maple Court" not in without_tool
 
 
 @pytest.mark.parametrize("wrap,line", [
@@ -236,10 +245,7 @@ def test_a_rebuilt_capability_states_what_the_store_holds():
     run(GAS, [ESCALATE], store=store)
     answer, _, _ = run(GAS, [], store=store)  # new capability, same business store
     assert len(store.escalations) == 1
-    assert answer == text(
-        EMERGENCY, NONE_ORDER,
-        "Your request is recorded for escalation to a property manager. No person is confirmed as notified.",
-        *EMERGENCY_TAIL)
+    assert answer == text(EMERGENCY, NONE_ORDER, ESCALATION_EARLIER, *EMERGENCY_TAIL)
 
 
 # --- the same scenarios on the worker path ----------------------------------------------------------

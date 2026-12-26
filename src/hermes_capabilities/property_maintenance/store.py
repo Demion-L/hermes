@@ -90,6 +90,12 @@ class PropertyStore:
                 self._origins[wo.work_order_id] = origin
             return wo
 
+    def work_order(self, work_order_id: str) -> WorkOrder | None:
+        """One record as stored (the model is frozen): the source of its attributes."""
+
+        with self._lock:
+            return self.work_orders.get(work_order_id)
+
     def work_orders_for_request(self, resident_id: str, request_id: str) -> list[WorkOrder]:
         """Only what this resident's request created: not everything of the unit (D67)."""
 
