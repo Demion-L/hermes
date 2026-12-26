@@ -369,3 +369,22 @@ def test_a_case_of_another_ticket_is_not_named():
     run([CASE], store=store, who=ticket("ticket_1"))
     answer, _ = run([], store=store, who=ticket("ticket_2"))
     assert only_case(store) not in answer, "INV-OWN-TICKET"
+
+
+def test_the_first_case_is_not_hidden_by_a_retry_that_creates_another():
+    store = SupportStore()
+    raised = []
+
+    def written_then_raised(**kwargs):
+        result = create_support_case(store, **kwargs)
+        if not raised:
+            raised.append(True)
+            raise RuntimeError("boom")
+        return result
+
+    retry = ("create_support_case", {"reason": "the item is damaged", "priority": "low"})
+    tools = with_tool(support_tools(store), "create_support_case", handler=written_then_raised)
+    answer, _ = run([CASE, retry], store=store, tools=tools)
+    refs = list(store.cases_snapshot())
+    assert len(refs) == 2 and all(ref in answer for ref in refs), "INV-FIRST-EFFECT-NOT-HIDDEN"
+    assert EN["case.unknown"] in answer, "INV-UNKNOWN-KEPT"

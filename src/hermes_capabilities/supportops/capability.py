@@ -631,6 +631,10 @@ class SupportComposer:
             known = journal.on_record(_CASE_TOOL)
             alone = len(known) == 1 and not report.unknown
             cases = [Message("case.earlier" if alone else "case.recorded", {"ref": ref}) for ref in known]
+        elif report.unknown:
+            # an unresolved attempt may have written its own case: a later confirmation must not hide it
+            cases += [Message("case.recorded", {"ref": ref})
+                      for ref in journal.on_record(_CASE_TOOL) if ref not in report.refs]
         if report.unknown:
             cases.append(Message("case.unknown"))
         if report.failed:

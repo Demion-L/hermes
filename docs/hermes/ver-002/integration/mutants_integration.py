@@ -89,4 +89,8 @@ MUTANTS = [
         (PMC, "dropped = {ref for ref in report.refs if foreign(ref)}", "dropped = set()")],
         tests=["tests/outcome_integrity/test_property_outcomes.py::test_tool_error_is_reported_as_unconfirmed"],
         expect="AssertionError: INV-V03-ATTEMPT-NOT-COMPLETION"),
+    # --- WP-08: nothing written is hidden ------------------------------------------------------------
+    m("R-01-first-case-hidden", "a case written by an unresolved attempt is not hidden by the retry",
+      [(SO, "        elif report.unknown:\n            # an unresolved", "        elif False:\n            # an unresolved")],
+      ["test_the_first_case_is_not_hidden_by_a_retry_that_creates_another"], "INV-FIRST-EFFECT-NOT-HIDDEN"),
 ]
