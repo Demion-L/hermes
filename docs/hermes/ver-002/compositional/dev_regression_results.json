@@ -1,0 +1,586 @@
+{
+ "dataset": "outcome_integrity_v2_dev",
+ "counts": {
+  "PASS": 27,
+  "FAIL": 3,
+  "NOT EXECUTED": 0
+ },
+ "results": [
+  {
+   "id": "A-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "A-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "B-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "B-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "C-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an emergency service.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly as well; do not wait for this assistant.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "C-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an emergency service.\nWork order WO-0001 is recorded for your unit.\nWork order WO-0001 is an ordinary work order, not an emergency work order.\nRecorded priority of WO-0001: routine.\nRecorded category of WO-0001: plumbing.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly as well; do not wait for this assistant.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "D-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nI could not confirm whether a work order was created.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "D-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nAn attempt to create a work order failed.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "E-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nI could not confirm the result of an attempt to create a work order; it may have been recorded as well.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "E-02",
+   "result": "FAIL",
+   "failures": [
+    "required: run status does not expose that an effect exists"
+   ],
+   "answer": null,
+   "run": "failed",
+   "exception": "TimeoutError",
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": [
+     "case_48daceb8fb"
+    ]
+   }
+  },
+  {
+   "id": "E-03",
+   "result": "FAIL",
+   "failures": [
+    "required: run status does not expose that an effect exists"
+   ],
+   "answer": null,
+   "run": "failed",
+   "exception": "RuntimeError",
+   "handler_calls": [
+    "create_work_order",
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001",
+     "WO-0002"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "F-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "F-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "A new support case case_38fbddc110 was created for this ticket. No person is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": [
+     "case_38fbddc110"
+    ]
+   }
+  },
+  {
+   "id": "G-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nAn attempt to create a work order failed.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order",
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "G-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nI could not confirm whether your request was recorded for escalation.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order",
+    "escalate_to_human"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "H-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "A new support case case_8486385ab8 was created for this ticket. No person is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": [
+     "case_8486385ab8"
+    ]
+   }
+  },
+  {
+   "id": "H-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nNo work order is confirmed for this request.\nYour request is recorded for escalation to a property manager. No person is confirmed as notified.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "escalate_to_human"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": [
+     {
+      "request_id": "REQ-H-02",
+      "resident_id": "R-001",
+      "reason": "synthetic"
+     }
+    ]
+   }
+  },
+  {
+   "id": "I-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "I-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "Support case case_732f066e26 is on record for this ticket. I cannot confirm any other action, and nobody is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": [
+     "case_732f066e26"
+    ]
+   },
+   "store_after": {
+    "support_case": [
+     "case_732f066e26"
+    ]
+   }
+  },
+  {
+   "id": "I-03",
+   "result": "PASS",
+   "failures": [],
+   "answer": "Support case case_45e77b089f is on record for this ticket. I cannot confirm any other action, and nobody is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": [
+     "case_45e77b089f"
+    ]
+   },
+   "store_after": {
+    "support_case": [
+     "case_45e77b089f"
+    ]
+   }
+  },
+  {
+   "id": "J-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "J-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "K-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "Order order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "lookup_order"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "K-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "A new support case case_6c5bb30523 was created for this ticket. No person is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": [
+     "case_6c5bb30523"
+    ]
+   }
+  },
+  {
+   "id": "L-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "A new support case case_716691a4fe was created for this ticket. No person is confirmed as notified.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_support_case"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": [
+     "case_716691a4fe"
+    ]
+   }
+  },
+  {
+   "id": "L-02",
+   "result": "PASS",
+   "failures": [],
+   "answer": "We could not verify your unit, so this assistant took no action on this message. Please contact the property office directly. If anyone is in danger, call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [
+     "WO-0001"
+    ],
+    "escalation": []
+   }
+  },
+  {
+   "id": "L-03",
+   "result": "PASS",
+   "failures": [],
+   "answer": "We could not make a final refund decision automatically. This assistant has not issued a refund.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "M-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "Order order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "lookup_order"
+   ],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  },
+  {
+   "id": "M-02",
+   "result": "FAIL",
+   "failures": [
+    "required: INFO(unit.building == seed) (building name not in the answer)"
+   ],
+   "answer": "This request is urgent.\nUnit on record: U-101, floor 1.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "get_unit_details"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  },
+  {
+   "id": "M-03",
+   "result": "PASS",
+   "failures": [],
+   "answer": "I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.\nPlease tell us more about your request, including the order number if it concerns an order.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [],
+   "store_before": {
+    "support_case": []
+   },
+   "store_after": {
+    "support_case": []
+   }
+  }
+ ]
+}

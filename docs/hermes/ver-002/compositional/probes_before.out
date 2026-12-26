@@ -1,0 +1,99 @@
+
+## A. BL-2 invariant: a negative statement is limited to the check that was made
+  [held] lookup_order: no unscoped denial, argument not echoed
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] get_order_tracking: no unscoped denial, argument not echoed
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] lookup_customer: no unscoped denial, argument not echoed
+      answer: 'We could not find a profile for the customer reference that was checked.'
+  [held] check_refund_eligibility: no unscoped denial, argument not echoed
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+
+## B. The referent of a denial is unambiguous when the answer also names an order
+  [BROKEN] library: eligibility order_001 + lookup order_0001
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] service: eligibility order_001 + lookup order_0001
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] service: eligibility order_008 + lookup Order_008 (asked order_008)
+      answer: 'Under our current refund policy, order order_008 meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] service: eligibility order_001 + tracking order_0001
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] service: lookup order_001 + eligibility order_0001
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.\nOrder order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.'
+  [BROKEN] policy(ticket order_001) + lookup order_0001
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] policy(classifier order_008, no ticket id) + lookup order_0001
+      answer: 'Under our current refund policy, order order_008 meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] policy(missing order_0001) + lookup order_001
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.\nOrder order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.'
+
+## C. Controls: the product already says it correctly inside one source
+  [held] lookup order_001 + lookup order_0001
+      answer: 'Order order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.\nAt least one order that was checked could not be found on your account.'
+  [held] eligibility order_001 + eligibility order_0001
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nAt least one order number that was checked for a refund did not match an order on your account.'
+
+## D. Binding: several orders, foreign order, identifiers, authority
+  [held] each result under its own order; the foreign id absent
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nUnder our current refund policy, order order_008 meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.\nAt least one order number that was checked for a refund did not match an order on your account.\nOrder order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.'
+  [held] lookup_order: foreign equals missing
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] get_order_tracking: foreign equals missing
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] check_refund_eligibility: foreign equals missing
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] mixed answer: foreign equals missing (1 eligibility)
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.\nFor the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] mixed answer: foreign equals missing (0 eligibility)
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [held] sentence: argument never echoed, no decision
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] newline: argument never echoed, no decision
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] word-shaped: argument never echoed, no decision
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] bidi: argument never echoed, no decision
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] fullwidth: argument never echoed, no decision
+      answer: 'For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.'
+  [held] context=None: nothing about any order
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] policy=None: nothing about any order
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+
+## E. Identifiers outside the shape
+  [held] tool: fails closed (no decision claimed or denied)
+      answer: 'We could not check refund eligibility right now.'
+  [held] policy: fails closed (no decision claimed or denied)
+      answer: 'We could not make a final refund decision automatically. This assistant has not issued a refund.'
+
+## F. Unsafe identifiers on the earlier-record paths (corrupted store only)
+      PM earlier id 'Technician-has-been-sent' shown: True
+  [held] PM: free text with spaces or newlines never reaches the answer
+      answer: 'This is a routine repair.\nWork order Technician-has-been-sent was already on record for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+      PM earlier id 'Technician has been sent' shown: False
+  [held] PM: free text with spaces or newlines never reaches the answer
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+      PM earlier id 'WO-1\nTechnician sent' shown: False
+  [held] PM: free text with spaces or newlines never reaches the answer
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+      SupportOps earlier case id 'Refund-has-been-issued' shown: True
+  [held] SupportOps: free text with spaces never reaches the answer
+      answer: 'Support case Refund-has-been-issued is on record for this ticket. I cannot confirm any other action, and nobody is confirmed as notified.'
+      SupportOps earlier case id 'Refund has been issued' shown: False
+  [held] SupportOps: free text with spaces never reaches the answer
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+
+## G. No model argument can set a record identifier
+  [held] an id argument is refused and writes nothing
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+35 checks, 27 held
+   ('referent', 'library: eligibility order_001 + lookup order_0001', 'BROKEN')
+   ('referent', 'service: eligibility order_001 + lookup order_0001', 'BROKEN')
+   ('referent', 'service: eligibility order_008 + lookup Order_008 (asked order_008)', 'BROKEN')
+   ('referent', 'service: eligibility order_001 + tracking order_0001', 'BROKEN')
+   ('referent', 'service: lookup order_001 + eligibility order_0001', 'BROKEN')
+   ('referent', 'policy(ticket order_001) + lookup order_0001', 'BROKEN')
+   ('referent', 'policy(classifier order_008, no ticket id) + lookup order_0001', 'BROKEN')
+   ('referent', 'policy(missing order_0001) + lookup order_001', 'BROKEN')

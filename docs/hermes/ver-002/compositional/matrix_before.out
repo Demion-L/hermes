@@ -1,0 +1,65 @@
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('check_refund_eligibility', 'A'), ('lookup_order', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('check_refund_eligibility', 'A'), ('get_order_tracking', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('check_refund_eligibility', 'B'), ('lookup_order', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=A/ticket
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=B/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A'), ('check_refund_eligibility', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A')] policy=missing/ticket
+E       AssertionError: INV-COMP-ANSWER
+E       AssertionError: INV-COMP-CROSS-SOURCE
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('check_refund_eligibility', 'A'), ('check_refund_eligibility', 'missing')] policy=None/classifier
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('check_refund_eligibility', 'A'), ('lookup_order', 'A'), ('get_order_tracking', 'missing')] policy=None/classifier
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('check_refund_eligibility', 'A'), ('get_order_tracking', 'A'), ('lookup_order', 'missing')] policy=None/classifier
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('lookup_order', 'A'), ('check_refund_eligibility', 'A'), ('get_order_tracking', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A'), ('get_order_tracking', 'A'), ('check_refund_eligibility', 'missing')] policy=None/classifi
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('get_order_tracking', 'A'), ('check_refund_eligibility', 'A'), ('lookup_order', 'missing')] policy=None/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('get_order_tracking', 'A'), ('lookup_order', 'A'), ('check_refund_eligibility', 'missing')] policy=None/classifi
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('check_refund_eligibility', 'A'), ('check_refund_eligibility', 'B'), ('lookup_order', 'missing')] policy=None/cl
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('check_refund_eligibility', 'A'), ('check_refund_eligibility', 'B'), ('check_refund_eligibility', 'missing')] polic
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A'), ('get_order_tracking', 'B'), ('check_refund_eligibility', 'foreign')] policy=None/classifi
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing'), ('check_refund_eligibility', 'missing'), ('get_order_tracking', 'A')] policy=None/cl
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=A/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=A/ticket
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=B/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'missing')] policy=B/ticket
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A')] policy=missing/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A')] policy=missing/ticket
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A')] policy=foreign/classifier
+E           AssertionError: INV-COMP-CROSS-SOURCE calls=[('lookup_order', 'A')] policy=foreign/ticket
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('lookup_order', 'A'), ('get_order_tracking', 'missing')] policy=no_order/classifier
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('lookup_order', 'A'), ('get_order_tracking', 'missing')] policy=no_order/ticket
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('lookup_order', 'A'), ('get_order_tracking', 'missing')] policy=unavailable/classifier
+E       AssertionError: INV-COMP-NEGATIVE-KEPT calls=[('lookup_order', 'A'), ('get_order_tracking', 'missing')] policy=unavailable/ticket
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[eligibility-A+lookup-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[eligibility-A+tracking-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[eligibility-B+lookup-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[policy-ticket-A+lookup-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[policy-classifier-B+lookup-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[lookup-A+eligibility-missing]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_a_negative_of_one_source_beside_an_order_named_by_another[policy-missing+lookup-A]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_the_minimal_counterexample_reads_exactly_so
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_bl3_on_the_worker_path
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_every_ordered_pair_of_checks
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[check_refund_eligibility-lookup_order-get_order_tracking]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[check_refund_eligibility-get_order_tracking-lookup_order]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[lookup_order-check_refund_eligibility-get_order_tracking]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[lookup_order-get_order_tracking-check_refund_eligibility]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[get_order_tracking-check_refund_eligibility-lookup_order]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_three_sources_in_one_run[get_order_tracking-lookup_order-check_refund_eligibility]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_several_orders_and_both_outcomes[two-results+lookup]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_several_orders_and_both_outcomes[two-results+refund]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_several_orders_and_both_outcomes[two-reads+refund]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_several_orders_and_both_outcomes[two-negatives+fact]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[A-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[A-ticket]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[B-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[B-ticket]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[missing-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[missing-ticket]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[foreign-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[foreign-ticket]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[no_order-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[no_order-ticket]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[unavailable-classifier]
+FAILED tests/outcome_integrity/test_compositional_integrity.py::test_policy_step_beside_the_tools[unavailable-ticket]
+32 failed, 6 passed in 3.31s
