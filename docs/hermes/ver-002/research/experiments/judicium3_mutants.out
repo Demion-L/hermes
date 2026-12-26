@@ -1,0 +1,8 @@
+## J1 a named order with an unknown result does not count as named
+   tests/outcome_integrity: rc=0 502 passed, 2 xfailed in 9.41s
+   assertion ids: []
+   judicium3_probes: rc=1 ['## BROKEN REFERENT: 156', 'RESULT: BROKEN REFERENT']
+## J2 beside a named order the negative is ambiguous in NEW words
+   tests/outcome_integrity: rc=1 28 failed, 474 passed, 2 xfailed in 10.81s
+   assertion ids: ['INV-COMP-ANSWER', 'INV-COMP-CROSS-SOURCE', 'INV-COMP-NEGATIVE-KEPT']
+   judicium3_probes: rc=1 ['## BROKEN REFERENT: 226', 'RESULT: BROKEN REFERENT']
