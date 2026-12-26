@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0064",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python -m pytest -q -p no:cacheprovider -rs tests/test_authorization.py tests/test_object_authorization.py tests/test_trusted_ticket_binding.py tests/tenancy tests/security_eval",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-25T20:54:56.631Z",
+  "gitHead": "d950560f9a4267e8cd417e9e92b25f7c68ef619d",
+  "dirty": true,
+  "note": null,
+  "durationMs": 165388
+}
