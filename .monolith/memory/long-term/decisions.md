@@ -251,3 +251,25 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** No finalization of HERMES-VER-001, ADR-014 stays `proposed`, no push, no REC-001, no IDEA-006.
 **Source:** owner brief "OPERATION VERITAS II — COMPOSITIONAL INTEGRITY"
+
+### DEC-2026-0015 — VERITAS II final consolidation: owner decisions D125–D134
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** The third independent acceptance (`docs/hermes/ver-002/research/16-COMPOSITIONAL-INTEGRITY-ACCEPTANCE.md`) ended with ACCEPTED WITH EXPLICIT LIMITATIONS; one mutant (J1) survived the project tests.
+**Decision:**
+- **D125** The independent verdict ACCEPTED WITH EXPLICIT LIMITATIONS is approved.
+- **D126** The VERITAS II production implementation is accepted within the verified boundaries.
+- **D127** The surviving mutant is closed by test coverage changes only.
+- **D128** CROSS-SOURCE regression coverage is strengthened without extending the architecture.
+- **D129** L2 is accepted as a usability limitation that does not block technical acceptance.
+- **D130** The independent review artifacts are integrated with their provenance.
+- **D131** Current Evidence is obtained and the formal finalization of HERMES-VER-001 is prepared.
+- **D132** Historical stale and failed Evidence is kept.
+- **D133** Fully integrated worktrees and branches are removed after the preservation of their changes is checked.
+- **D134** No push until a separate publication security audit and an explicit permission of the owner.
+
+**Consequences:** No production code change. Finalization of HERMES-VER-001 stops at the Formal Closure Gate, ADR-014 stays `proposed`, commercial blockers (D116) are unchanged.
+**Source:** owner brief "OPERATION VERITAS II — CONSOLIDATIO FINALIS"
