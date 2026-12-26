@@ -39,6 +39,7 @@ EN = MappingProxyType({
     "order.not_found": "We could not find a matching order on your account.",
     "order.not_found_some": "At least one order that was checked could not be found on your account.",
     "order.unavailable": "We could not retrieve the order information right now.",
+    "order.unavailable_some": "At least one attempt to retrieve order information did not succeed.",
     "tracking.in_transit": "The shipment for order {order} is in transit.",
     "tracking.delivered": "The shipment for order {order} is delivered.",
     "tracking.other": "There is a shipment record for order {order}.",
@@ -82,6 +83,7 @@ EN = MappingProxyType({
         "The orders that were checked have different refund results. Please ask about one order at a time."
     ),
     "refund.unavailable": "We could not check refund eligibility right now.",
+    "refund.unavailable_some": "At least one refund eligibility check did not return a result.",
     # general
     "general.clarify": (
         "Please tell us more about your request, including the order number if it concerns an order."

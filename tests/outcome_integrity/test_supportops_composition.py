@@ -250,7 +250,7 @@ def test_tool_arguments_are_not_echoed():
     assert answer == case_line("created", only_case(agent.store)), "INV-I2-NO-ARGUMENT-ECHO"
 
 
-def test_a_failed_read_is_said_and_a_later_success_replaces_it():
+def test_a_failed_read_is_said_also_beside_a_successful_one():
     calls = []
 
     def flaky(order_id, **trusted):
@@ -264,7 +264,24 @@ def test_a_failed_read_is_said_and_a_later_success_replaces_it():
     assert once == EN["order.unavailable"], "INV-I2-READ-FAILURE"
     calls.clear()
     twice, _ = run([order("lookup_order", "order_001")] * 2, tools=tools)
-    assert twice == EN["order.not_found"], "INV-I2-READ-FAILURE"
+    assert twice == lines(("order.not_found", {}), ("order.unavailable_some", {})), "INV-I2-READ-FAILURE"
+
+
+@pytest.mark.parametrize("tool,first,expected", [
+    ("lookup_order", "order_001", ["order.delivered", "order.total", "order.unavailable_some"]),
+    ("check_refund_eligibility", "order_008", ["refund.allow", "refund.unavailable_some"]),
+])
+def test_a_partial_read_failure_is_not_silent(tool, first, expected):
+    real = next(t for t in support_tools() if t.name == tool).handler
+
+    def handler(order_id, **trusted):
+        if order_id != first:
+            raise TimeoutError("synthetic")
+        return real(order_id, **trusted)
+
+    answer, _ = run([order(tool, first), order(tool, "order_other")], tools=with_tool(support_tools(), tool, handler=handler))
+    params = {"order": first, "amount": "129.99", "currency": "EUR"}
+    assert answer == "\n".join(EN[i].format(**params) for i in expected), "INV-I2-READ-FAILURE"
 
 
 def test_orders_found_and_not_found_do_not_contradict():

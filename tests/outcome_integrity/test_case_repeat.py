@@ -28,7 +28,7 @@ def test_a_repeated_case_is_reported_as_existing_not_as_failed_or_new():
     second = a.run(ticket())
     assert list(a.store.cases_snapshot()) == [case_id], "INV-REPEAT-STORE: a second case was written"
     assert CASE_FAILED_STATEMENT not in second, "INV-REPEAT-NOT-FAILED: existing case reported as failure"
-    assert CLAIM not in second, "INV-REPEAT-NOT-NEW: creation claimed for an existing case"
+    assert created(case_id) not in second, "INV-REPEAT-NOT-NEW: creation claimed for an existing case"
     assert second == CASE_EXISTING_STATEMENT.format(ref=case_id), "INV-REPEAT-STATEMENT"
     assert a.last_run.steps[-1].output["support_case_state"] == "completed", "INV-REPEAT-STATE"
 

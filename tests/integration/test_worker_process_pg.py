@@ -85,7 +85,7 @@ def test_drain_executes_accepted_tickets_of_independent_tenants_end_to_end(ops):
            {"a": (ha, ta), "b": (hb, tb), "c": (hc, tc), "m": (hm, tm)}.items()}
     assert all(g["status"] == "completed" and g["answer"] for g in got.values()), got
     # same message and same order id, different tenants -> each answer is derived from its OWN tenant's data
-    assert "'status': 'delivered'" in got["a"]["answer"] and "'status': 'paid'" in got["c"]["answer"]
+    assert "Order order_001 has been delivered." in got["a"]["answer"] and "Order order_001 is paid." in got["c"]["answer"]
     assert "Maple Court" in got["b"]["answer"] and "Harbor Point" not in got["b"]["answer"]
     assert "Harbor Point" in got["m"]["answer"] and "Maple Court" not in got["m"]["answer"]  # demo-c: alternative seed
     for r in rows(ops):
@@ -142,7 +142,7 @@ def test_three_concurrent_workers_execute_every_run_exactly_once_in_its_own_tena
     for r in rs:
         assert (r["status"], r["attempt"], r["config_version"]) == ("completed", 1, 1)
         assert r["tenant_id"] == owner[r["ticket_id"]]
-        assert r["answer"].startswith(("Demo answer:", "This is a routine repair")) and r["lease_owner"] is None
+        assert r["answer"].startswith(("Order order_001 ", "This is a routine repair")) and r["lease_owner"] is None
 
 
 # ------------------------------------------------------------------------------ operation

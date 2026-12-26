@@ -469,16 +469,15 @@ def _order_messages(operation: str, facts) -> list[Message]:
 
 
 def _split(records: Sequence[OperationRecord], *operations: str):
-    """(facts of found records, whether something was not found, whether a read gave no result)."""
+    """(facts of found records, whether something was not found, whether an attempt gave no result).
+
+    Arguments are not recorded, so a later success cannot be matched to an earlier failure: both are said.
+    """
 
     mine = [r for r in records if r.operation in operations]
     done = [r for r in mine if r.outcome is Outcome.COMPLETED]
     found = [(r.operation, r.facts) for r in done if r.facts.get("found")]
-    # a later successful read of the same kind makes an earlier failed one irrelevant
-    unavailable = any(
-        r.outcome is not Outcome.COMPLETED and not any(d.operation == r.operation for d in done) for r in mine
-    )
-    return found, any(r.facts.get("found") is False for r in done), unavailable
+    return found, any(r.facts.get("found") is False for r in done), len(done) < len(mine)
 
 
 def _read_messages(records: Sequence[OperationRecord]) -> list[Message]:
@@ -489,26 +488,30 @@ def _read_messages(records: Sequence[OperationRecord]) -> list[Message]:
     if missing:
         lines.append(Message("order.not_found_some" if orders else "order.not_found"))
     if unavailable:
-        lines.append(Message("order.unavailable"))
+        answered = orders or missing
+        lines.append(Message("order.unavailable_some" if answered else "order.unavailable"))
 
     profiles, missing, unavailable = _split(records, "lookup_customer")
     if profiles:
         lines.append(Message("customer.found"))
     if missing and not profiles:
         lines.append(Message("customer.not_found"))
-    if unavailable:
+    # the only profile a run can find is its own, so having found it answers the question
+    if unavailable and not profiles:
         lines.append(Message("customer.unavailable"))
     return lines
 
 
 def _eligibility_messages(records: Sequence[OperationRecord]) -> list[Message]:
     mine = [r for r in records if r.operation == "check_refund_eligibility"]
-    results = list(dict.fromkeys(r.facts["ref"] for r in mine if r.outcome is Outcome.COMPLETED))
-    if len(results) > 1:
-        return [Message("refund.differs")]
-    if results:
-        return [Message(results[0])]
-    return [Message("refund.unavailable")] if mine else []
+    done = [r.facts["ref"] for r in mine if r.outcome is Outcome.COMPLETED]
+    results = list(dict.fromkeys(done))
+    if not results:
+        return [Message("refund.unavailable")] if mine else []
+    lines = [Message("refund.differs" if len(results) > 1 else results[0])]
+    if len(done) < len(mine):
+        lines.append(Message("refund.unavailable_some"))
+    return lines
 
 
 def _case_messages(report: ActionReport) -> list[Message]:
