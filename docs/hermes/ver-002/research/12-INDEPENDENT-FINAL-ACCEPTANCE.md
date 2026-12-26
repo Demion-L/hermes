@@ -216,11 +216,26 @@ authorization, refund policy, классификации, историческо
 
 ## 14. Полная регрессия
 
-<!-- REGRESSION -->
+Ревизия прогонов `bee6c789cb802a388b0823b42ff7e9bb5ce7021a`, дерево чистое; `src`, `tests`, `evaluation` в ней равны
+`b004643`. Каждая команда запущена через `monolith evidence run --story HERMES-VER-001 --`.
+
+| Evidence | Команда | Результат |
+|---|---|---|
+| EVD-0081 | `docs/hermes/ver-002/integration/suite_pg.sh` (`HERMES_REQUIRE_PG=1`) | 2487 passed, 2 xfailed, 0 skipped |
+| EVD-0082 | `.venv/bin/python docs/hermes/ver-002/integration/mutation_matrix.py --workers 4` | 130 killed + 19 replaced, 7/7 |
+| EVD-0083 | `docs/hermes/ver-002/i2/evaluation_check.sh` | rc=0 для обоих датасетов, fake и replay |
+| EVD-0084 | `docs/hermes/ver-002/i3/evaluation_check.sh` | PM 21/21, security violations 0; T12 и fake/replay тесты 8 passed; `evaluation/` равно `ddd003f` |
+
+Мои probes, holdout, dev dataset и собственные мутации в Evidence Store не записывались: это файлы в
+`research/experiments/`. Holdout и dev запускаются так:
+`PYTHONPATH=src:. .venv/bin/python docs/hermes/ver-002/research/experiments/final_adapter.py DATASET.json --out OUT.json`;
+`final_adapter.py` после заморозки `353e678` изменён только в инжекторе `malformed_result` (§7).
 
 ## 15. Совместимость исторической оценки
 
-<!-- EVAL -->
+Оба исторических датасета проходят в fake и replay с `--fail-on-mismatch` (EVD-0083, EVD-0084). Тест
+`test_t12_historical_evaluation_unchanged` с закреплёнными отпечатками проходит, каталог `evaluation/` не отличается от
+`ddd003f`. Датасеты и записи не менялись.
 
 ## 16. Отложенные ограничения
 
