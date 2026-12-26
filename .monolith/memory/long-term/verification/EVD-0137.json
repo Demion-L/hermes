@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0137",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python docs/hermes/ver-002/consolidation/mutation_check.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T18:39:38.656Z",
+  "gitHead": "c163fe451599a6cc4a991972f3169d10b661b90d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 93324
+}
