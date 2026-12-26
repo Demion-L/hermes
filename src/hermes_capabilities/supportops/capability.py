@@ -449,7 +449,8 @@ def _read_tracking(result) -> Reading:
     if outcome == "no_shipment":
         facts["status"] = str(result["order_status"])
     if outcome == "tracking_found":
-        facts["shipment"] = str(result["shipment_status"])
+        status = result["shipment_status"]
+        facts["shipment"] = status if type(status) is str and status in _SHIPMENT_STATUSES else "other"
         # the carrier name is free text of the system of record: it is not shown (D96)
         facts.update(_tracking_number(result.get("tracking_number")))
         facts.update(_iso_date(result.get("last_update")))
@@ -536,8 +537,7 @@ def _order_messages(operation: str, facts) -> list[Message]:
         return [Message("tracking.not_shipped", {"order": order})]
     if kind == "no_shipment":
         return [_status_message(order, facts["status"]), Message("tracking.no_shipment", {"order": order})]
-    shipment = facts["shipment"] if facts["shipment"] in _SHIPMENT_STATUSES else "other"
-    lines = [Message(f"tracking.{shipment}", {"order": order})]
+    lines = [Message(f"tracking.{facts['shipment']}", {"order": order})]
     for name, message in (("number", "tracking.number"), ("date", "tracking.updated")):
         if name in facts:
             lines.append(Message(message, {"order": order, name: str(facts[name])}))
