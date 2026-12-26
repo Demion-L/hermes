@@ -25,10 +25,10 @@ referenced_by:
 
 **Story:** HERMES-VER-001 — Outcome Integrity
 
-Продолжается как VERITAS II (D69): основа (I1), I2 (SupportOps) и I3 (Property Maintenance) интегрированы
-(`DEC-2026-0012`, `docs/hermes/ver-002/11-DOMAIN-INTEGRATION.md`). Стоит на **Independent Final Acceptance Gate**:
-независимое ревью и holdout — только по решению владельца. План — `.monolith/context/planned/HERMES-VER-001.md`.
-Приёмка — только владельцем; Story не финализирована, ADR-014 `proposed`.
+Продолжается как VERITAS II (D69). Независимая финальная приёмка: **REJECTED** (BL-1, BL-2). Исправление интегрировано
+(`DEC-2026-0013`, `docs/hermes/ver-002/13-SEMANTIC-BINDING-REMEDIATION.md`). Стоит на **Independent Re-Acceptance Gate**
+(D115). План — `.monolith/context/planned/HERMES-VER-001.md`. Приёмка — только владельцем; Story не финализирована,
+ADR-014 `proposed`.
 
 Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
 

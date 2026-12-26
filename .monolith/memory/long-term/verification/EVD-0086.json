@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0086",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python docs/hermes/ver-002/integration/mutation_matrix.py --workers 4",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T11:51:53.472Z",
+  "gitHead": "c2c80475600648223e416db60e183d097c603941",
+  "dirty": false,
+  "note": null,
+  "durationMs": 156749
+}
