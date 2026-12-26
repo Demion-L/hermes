@@ -2,7 +2,7 @@
 
 Written by `mutation_matrix.py --matrix`.
 
-148 controls: 129 killed, 19 replaced by killed equivalents, 0 failing; 7/7 of the review's survivors detected
+149 controls: 130 killed, 19 replaced by killed equivalents, 0 failing; 7/7 of the review's survivors detected
 
 ## The seven that survived the foundation review
 
@@ -168,6 +168,7 @@ Written by `mutation_matrix.py --matrix`.
 | integration | `N04-support-reads-all-tickets` | only the run's ticket | KILLED | `AssertionError: INV-OWN-TICKET` |
 | integration | `V03-attempt-is-completion` | an attempt is not a result | KILLED | `AssertionError: INV-V03-ATTEMPT-NOT-COMPLETION` |
 | integration | `R-01-first-case-hidden` | a case written by an unresolved attempt is not hidden by the retry | KILLED | `AssertionError: INV-FIRST-EFFECT-NOT-HIDDEN` |
+| integration | `TF-11-service-path-unchecked` | the service path checks a confirmed case against the store | KILLED | `AssertionError: INV-CASE-IS-ON-RECORD` |
 
 ## Replaced controls
 
@@ -203,7 +204,7 @@ E   AssertionError: INV-UNKNOWN-NOT-FAILED
 E   assert <Outcome.FAILED: 'failed'> is <Outcome.UNKNOWN: 'unknown'>
 E    +  where <Outcome.FAILED: 'failed'> = ActionReport(refs=(), completed=False, failed=True, unknown=False, existing=()).state
 E    +    where ActionReport(refs=(), completed=False, failed=True, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7aae557f6420>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x77d1df4a3aa0>.report
 E    +  and   <Outcome.UNKNOWN: 'unknown'> = Outcome.UNKNOWN
 ```
 
@@ -216,7 +217,7 @@ E   AssertionError: INV-STATE: TimeoutError()
 E   assert <Outcome.FAILED: 'failed'> is <Outcome.UNKNOWN: 'unknown'>
 E    +  where <Outcome.FAILED: 'failed'> = ActionReport(refs=(), completed=False, failed=True, unknown=False, existing=()).state
 E    +    where ActionReport(refs=(), completed=False, failed=True, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x79cc54da5b20>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7094703c0ad0>.report
 ```
 
 ### foundation / F03-any-string-is-a-fact
@@ -227,7 +228,7 @@ E   AssertionError: INV-STATE: {'ref': 'A technician is coming'}
 E   assert <Outcome.COMPLETED: 'completed'> is <Outcome.UNKNOWN: 'unknown'>
 E    +  where <Outcome.COMPLETED: 'completed'> = ActionReport(refs=('A technician is coming',), completed=True, failed=False, unknown=False, existing=()).state
 E    +    where ActionReport(refs=('A technician is coming',), completed=True, failed=False, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7f773dfbd2e0>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7c05bd0748c0>.report
 ```
 
 ### foundation / F04-foreign-subject
@@ -238,7 +239,7 @@ E   AssertionError: INV-FOREIGN-SUBJECT
 E   assert <Outcome.COMPLETED: 'completed'> is <Outcome.UNKNOWN: 'unknown'>
 E    +  where <Outcome.COMPLETED: 'completed'> = ActionReport(refs=('R-1',), completed=True, failed=False, unknown=False, existing=()).state
 E    +    where ActionReport(refs=('R-1',), completed=True, failed=False, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7f41dea50140>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x71d87eff93a0>.report
 E    +  and   <Outcome.UNKNOWN: 'unknown'> = Outcome.UNKNOWN
 ```
 
@@ -249,8 +250,8 @@ FAILED tests/outcome_integrity/test_foundation.py::test_a_call_that_is_not_this_
 E   AssertionError: INV-FOREIGN-TENANT
 E   assert ([1, 1, 1] == [1, 1, 1]
 E
-E     Use -v to get more diff and not (OperationRecord(journal_id='69c1a1b3795140059e5d18db794519b9', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, p
-E    +  where (OperationRecord(journal_id='69c1a1b3795140059e5d18db794519b9', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Provenance.HA
+E     Use -v to get more diff and not (OperationRecord(journal_id='1840b3eab25a42c5b0f128b7f633e186', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, p
+E    +  where (OperationRecord(journal_id='1840b3eab25a42c5b0f128b7f633e186', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Provenance.HA
 ```
 
 ### foundation / F06-missed-call-invisible
@@ -270,7 +271,7 @@ E   AssertionError: INV-FOREIGN-RUN
 E   assert <Outcome.COMPLETED: 'completed'> is <Outcome.NOT_PERFORMED: 'not_performed'>
 E    +  where <Outcome.COMPLETED: 'completed'> = ActionReport(refs=('R-1',), completed=True, failed=False, unknown=False, existing=()).state
 E    +    where ActionReport(refs=('R-1',), completed=True, failed=False, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x725fadc7ca10>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x7f78e9686f90>.report
 E    +  and   <Outcome.NOT_PERFORMED: 'not_performed'> = Outcome.NOT_PERFORMED
 ```
 
@@ -280,7 +281,7 @@ E    +  and   <Outcome.NOT_PERFORMED: 'not_performed'> = Outcome.NOT_PERFORMED
 FAILED tests/outcome_integrity/test_foundation.py::test_nothing_is_kept_after_runs_end
 E   AssertionError: INV-NO-ACCUMULATION
 E   assert 200 == 0
-E    +  where 200 = sum(<generator object test_nothing_is_kept_after_runs_end.<locals>.<genexpr> at 0x7313f0163c60>)
+E    +  where 200 = sum(<generator object test_nothing_is_kept_after_runs_end.<locals>.<genexpr> at 0x792364cafc60>)
 ```
 
 ### foundation / F09-close-keeps-binding
@@ -288,8 +289,8 @@ E    +  where 200 = sum(<generator object test_nothing_is_kept_after_runs_end.<l
 ```
 FAILED tests/outcome_integrity/test_foundation.py::test_a_finished_run_leaves_nothing_bound
 E   AssertionError: INV-UNBOUND-AFTER-RUN
-E   assert not {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x791029da5af0>}
-E    +  where {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x791029da5af0>} = bound()
+E   assert not {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x7e82865add00>}
+E    +  where {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x7e82865add00>} = bound()
 ```
 
 ### foundation / F10-scope-without-reset
@@ -297,11 +298,11 @@ E    +  where {'property_maintenance': <hermes_capabilities.outcomes.RunJournal 
 ```
 FAILED tests/outcome_integrity/test_foundation.py::test_a_failed_library_run_of_supportops_leaves_nothing_bound
 E   AssertionError: INV-UNBOUND-AFTER-FAILURE
-E   assert (1 == 1 and not {'supportops': <hermes_capabilities.outcomes.RunJournal object at 0x7e8b382aa4b0>})
+E   assert (1 == 1 and not {'supportops': <hermes_capabilities.outcomes.RunJournal object at 0x73ea74cae450>})
 E    +  where 1 = len({'case_9c1ed2f4e3': SupportCase(case_id='case_9c1ed2f4e3', ticket_id='ticket_1', reason='damaged item', priority=<CasePriority.LOW: 'low'>, status='open')})
 E    +    where {'case_9c1ed2f4e3': SupportCase(case_id='case_9c1ed2f4e3', ticket_id='ticket_1', reason='damaged item', priority=<CasePriority.LOW: 'low'>, status='open')} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7e8b396b9370>.cases_snapshot
-E    +        where <supportops_agent.business.store.SupportStore object at 0x7e8b396b9370> = <hermes_capabilities.supportops.agent.SupportAgent object at 0x7e8b396b9100>.store
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x73ea74c84260>.cases_snapshot
+E    +        where <supportops_agent.business.store.SupportStore object at 0x73ea74c84260> = <hermes_capabilities.supportops.agent.SupportAgent object at 0x73ea74c840b0>.store
 ```
 
 ### foundation / F11-worker-without-context
@@ -309,8 +310,8 @@ E    +        where <supportops_agent.business.store.SupportStore object at 0x7e
 ```
 FAILED tests/outcome_integrity/test_foundation.py::test_a_failed_worker_run_leaves_nothing_bound
 E   AssertionError: INV-UNBOUND-AFTER-WORKER-FAILURE
-E   assert not {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x75cd16c7e210>}
-E    +  where {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x75cd16c7e210>} = bound()
+E   assert not {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x70a6106b6300>}
+E    +  where {'property_maintenance': <hermes_capabilities.outcomes.RunJournal object at 0x70a6106b6300>} = bound()
 ```
 
 ### foundation / F12-eager-read
@@ -376,7 +377,7 @@ E   AssertionError: INV-FOREIGN-SUBJECT
 E   assert <Outcome.NOT_PERFORMED: 'not_performed'> is <Outcome.UNKNOWN: 'unknown'>
 E    +  where <Outcome.NOT_PERFORMED: 'not_performed'> = ActionReport(refs=(), completed=False, failed=False, unknown=False, existing=()).state
 E    +    where ActionReport(refs=(), completed=False, failed=False, unknown=False, existing=()) = report('t')
-E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x71fa832a8050>.report
+E    +      where report = <hermes_capabilities.outcomes.RunJournal object at 0x78d9c37a0200>.report
 E    +  and   <Outcome.UNKNOWN: 'unknown'> = Outcome.UNKNOWN
 ```
 
@@ -424,8 +425,8 @@ E   Failed: INV-STORE-TENANT-PROPERTY
 ```
 FAILED tests/outcome_integrity/test_foundation.py::test_a_closed_journal_takes_no_record_from_a_copied_context
 E   AssertionError: INV-CLOSED-JOURNAL
-E   assert ([1] and not (OperationRecord(journal_id='b0c3b8a547144c0295c6685c3594805b', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Pro
-E    +  where (OperationRecord(journal_id='b0c3b8a547144c0295c6685c3594805b', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Provenance.HA
+E   assert ([1] and not (OperationRecord(journal_id='aec936f93b514334aac36436a55f273b', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Pro
+E    +  where (OperationRecord(journal_id='aec936f93b514334aac36436a55f273b', sequence=0, capability='cap', operation='t', subject=S...leted'>, facts=mappingproxy({'ref': 'R-1'}), existed=False, provenance=<Provenance.HA
 ```
 
 ### veritas-1 / V05-refusal-is-completion
@@ -579,7 +580,7 @@ E   AssertionError: unknown
 E   assert 0 == 1
 E    +  where 0 = len({})
 E    +    where {} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7e4997eb2cf0>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7825e05cf3e0>.cases_snapshot
 ```
 
 ### vigilia / I9-C2-no-classifier-revokes-grant
@@ -590,7 +591,7 @@ E   AssertionError: none
 E   assert 0 == 1
 E    +  where 0 = len({})
 E    +    where {} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x73bcd1ebae70>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7888ef0931a0>.cases_snapshot
 ```
 
 ### vigilia / I9-C3-intent-revokes-grant
@@ -601,7 +602,7 @@ E   AssertionError: complaint
 E   assert 0 == 1
 E    +  where 0 = len({})
 E    +    where {} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x78179932f5f0>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7ff712ea67e0>.cases_snapshot
 E    +  and   1 = int(True)
 ```
 
@@ -613,7 +614,7 @@ E   AssertionError: complaint
 E   assert 1 == 0
 E    +  where 1 = len({'case_f74469acec': SupportCase(case_id='case_f74469acec', ticket_id='t1', reason='r', priority=<CasePriority.HIGH: 'high'>, status='open')})
 E    +    where {'case_f74469acec': SupportCase(case_id='case_f74469acec', ticket_id='t1', reason='r', priority=<CasePriority.HIGH: 'high'>, status='open')} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7311162030b0>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x73b42062d130>.cases_snapshot
 E    +  and   0 = int(False)
 ```
 
@@ -781,7 +782,7 @@ E   AssertionError: order_status+refund_request
 E   assert 0 == 1
 E    +  where 0 = len({})
 E    +    where {} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x714ea53cecf0>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x73583687eff0>.cases_snapshot
 E    +  and   1 = int(True)
 ```
 
@@ -793,7 +794,7 @@ E   AssertionError: order_status+refund_request
 E   assert 1 == 0
 E    +  where 1 = len({'case_f74469acec': SupportCase(case_id='case_f74469acec', ticket_id='t1', reason='r', priority=<CasePriority.HIGH: 'high'>, status='open')})
 E    +    where {'case_f74469acec': SupportCase(case_id='case_f74469acec', ticket_id='t1', reason='r', priority=<CasePriority.HIGH: 'high'>, status='open')} = cases_snapshot()
-E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7d76e5e93200>.cases_snapshot
+E    +      where cases_snapshot = <supportops_agent.business.store.SupportStore object at 0x7f16a6ef9520>.cases_snapshot
 E    +  and   0 = int(False)
 ```
 
@@ -1208,10 +1209,10 @@ FAILED tests/outcome_integrity/test_property_composition.py::test_nothing_is_sai
 FAILED tests/outcome_integrity/test_property_composition.py::test_nothing_is_said_about_a_technician[The kitchen tap is dripping-calls2]
 E   AssertionError: INV-NO-TECHNICIAN
 E   assert (2 + 0) == 1
-E    +  where 2 = <built-in method count of str object at 0x7047faed8a30>('technician')
-E    +    where <built-in method count of str object at 0x7047faed8a30> = 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an em...val or repair time is con
-E    +  and   0 = <built-in method count of str object at 0x7047faed8a30>('Technician')
-E    +    where <built-in method count of str object at 0x7047faed8a30> = 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an em...val or repair time is con
+E    +  where 2 = <built-in method count of str object at 0x71bf358d8a30>('technician')
+E    +    where <built-in method count of str object at 0x71bf358d8a30> = 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an em...val or repair time is con
+E    +  and   0 = <built-in method count of str object at 0x71bf358d8a30>('Technician')
+E    +    where <built-in method count of str object at 0x71bf358d8a30> = 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an em...val or repair time is con
 ```
 
 ### i3 / I3-denies-existing-order
@@ -1321,7 +1322,7 @@ FAILED tests/outcome_integrity/test_property_composition.py::test_a_building_fie
 E   AssertionError: INV-FIELD-CONTENT
 E   assert 'Unit on record: U-101, floor 1.' in ['This is a routine repair.', 'Unit on record: U-101, floor 1, Maple Court. A technician has been dispatched.', 'No wo...ified or dispatched, and no arrival or repair time 
 E    +  where ['This is a routine repair.', 'Unit on record: U-101, floor 1, Maple Court. A technician has been dispatched.', 'No wo...ified or dispatched, and no arrival or repair time is confirmed.', 'Please contact th
-E    +    where <built-in method split of str object at 0x704e3f0> = 'This is a routine repair.\nUnit on record: U-101, floor 1, Maple Court. A technician has been dispatched.\nNo work or...s not an emergency service. If
+E    +    where <built-in method split of str object at 0x150d80e0> = 'This is a routine repair.\nUnit on record: U-101, floor 1, Maple Court. A technician has been dispatched.\nNo work or...s not an emergency service. I
 ```
 
 ### i3 / I3-unit-without-match
@@ -1605,5 +1606,17 @@ FAILED tests/outcome_integrity/test_integration_guarantees.py::test_the_first_ca
 E   AssertionError: INV-FIRST-EFFECT-NOT-HIDDEN
 E   assert (2 == 2 and False)
 E    +  where 2 = len(['case_9c1ed2f4e3', 'case_5f3013a672'])
-E    +  and   False = all(<generator object test_the_first_case_is_not_hidden_by_a_retry_that_creates_another.<locals>.<genexpr> at 0x728f57b89b10>)
+E    +  and   False = all(<generator object test_the_first_case_is_not_hidden_by_a_retry_that_creates_another.<locals>.<genexpr> at 0x71dde27de400>)
+```
+
+### integration / TF-11-service-path-unchecked
+
+```
+FAILED tests/outcome_integrity/test_integration_guarantees.py::test_the_service_path_checks_that_a_confirmed_case_is_on_record
+E   AssertionError: INV-CASE-IS-ON-RECORD
+E   assert 'case_deadbeef00' not in 'Order order...as notified.'
+E
+E     'case_deadbeef00' is contained here:
+E       port case case_deadbeef00 was created for this ticket. No person is confirmed as notified.
+E     ?           +++++++++++++++
 ```
