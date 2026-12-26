@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0119",
+  "storyId": "HERMES-VER-001",
+  "command": "env PYTHONPATH=src:.:docs/hermes/ver-002/research/experiments .venv/bin/python docs/hermes/ver-002/research/experiments/judicium3_probes.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T17:58:50.939Z",
+  "gitHead": "fe245c1c9d2fe6b69ea8c19e446a2fd6249550d2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 8642
+}

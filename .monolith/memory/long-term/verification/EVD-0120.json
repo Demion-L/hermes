@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0120",
+  "storyId": "HERMES-VER-001",
+  "command": "env PYTHONPATH=src:.:docs/hermes/ver-002/research/experiments .venv/bin/python docs/hermes/ver-002/research/experiments/reaccept_probes.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T17:58:53.280Z",
+  "gitHead": "fe245c1c9d2fe6b69ea8c19e446a2fd6249550d2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 1990
+}

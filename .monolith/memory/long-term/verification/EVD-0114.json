@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0114",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/outcome_integrity",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T17:54:56.597Z",
+  "gitHead": "fe245c1c9d2fe6b69ea8c19e446a2fd6249550d2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 12770
+}

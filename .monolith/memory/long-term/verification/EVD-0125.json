@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0125",
+  "storyId": "HERMES-VER-001",
+  "command": "uv sync --frozen --all-extras --all-groups --check",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T17:59:06.632Z",
+  "gitHead": "fe245c1c9d2fe6b69ea8c19e446a2fd6249550d2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 29
+}

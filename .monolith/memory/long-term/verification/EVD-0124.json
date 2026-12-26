@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0124",
+  "storyId": "HERMES-VER-001",
+  "command": "git diff --exit-code --stat hermes-core-contracts-v1.2 HEAD -- src/hermes_core src/hermes_tenancy",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T17:59:06.349Z",
+  "gitHead": "fe245c1c9d2fe6b69ea8c19e446a2fd6249550d2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 20
+}
