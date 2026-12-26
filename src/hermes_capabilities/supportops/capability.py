@@ -601,7 +601,7 @@ def _read_messages(records: Sequence[OperationRecord]) -> list[Message]:
     for operation, facts in orders:
         lines += _order_messages(operation, facts)
     if missing:
-        lines.append(Message("order.not_found_some" if orders else "order.not_found"))
+        lines.append(Message("order.not_found"))
     if unavailable:
         answered = orders or missing
         lines.append(Message("order.unavailable_some" if answered else "order.unavailable"))
@@ -634,15 +634,30 @@ def _eligibility_messages(records: Sequence[OperationRecord]) -> list[Message]:
                      else Message("refund.no_decision_order", {"order": order}))
     incomplete = len(done) < len(mine)
     for message in unbound:
-        if not by_order:
+        if message == _REFUND_NOT_FOUND or not by_order:
             lines.append(Message(message))
-        elif message == _REFUND_NOT_FOUND:
-            lines.append(Message("refund.order_not_found_some"))
         else:
             incomplete = True  # "no final decision" would read as denying the results beside it
     if incomplete:
         lines.append(Message("refund.unavailable_some"))
     return lines
+
+
+# A sentence that says "the order number" / "the order information" is justified only while the answer
+# names no order: beside a named one it reads as being about that order (D119).
+_BESIDE_NAMED_ORDER = MappingProxyType({
+    "order.not_found": "order.not_found_some",
+    "order.unavailable": "order.unavailable_some",
+    "refund.order_not_found": "refund.order_not_found_some",
+})
+
+
+def _compositional(lines: list[Message]) -> list[Message]:
+    """Decided over everything the answer says about orders, whichever source said it."""
+
+    if not any("order" in m.params for m in lines):
+        return lines
+    return [Message(_BESIDE_NAMED_ORDER[m.id]) if m.id in _BESIDE_NAMED_ORDER else m for m in lines]
 
 
 def _case_messages(report: ActionReport) -> list[Message]:
@@ -678,7 +693,7 @@ class SupportComposer:
         records = journal.records
         policy, extra = self._refund.compose(outcomes, llm_text) if self._refund else ([], {})
         # the policy step speaks for the refund question; the tool's answers only without it
-        lines = [*(policy or _eligibility_messages(records)), *_read_messages(records)]
+        lines = _compositional([*(policy or _eligibility_messages(records)), *_read_messages(records)])
 
         cases = _case_messages(report)
         if not report.completed:

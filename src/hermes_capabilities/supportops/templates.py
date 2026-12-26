@@ -9,6 +9,8 @@ from types import MappingProxyType
 from hermes_capabilities.messages import Catalog
 
 _NOT_NOTIFIED = "No person is confirmed as notified."
+# for a "not found" that stands beside a named order: it must not read as a statement about that order
+_KEEPS_CONFIRMED = " This does not change the confirmed information about any order named in this reply."
 
 EN = MappingProxyType({
     # support cases
@@ -41,7 +43,9 @@ EN = MappingProxyType({
         "For the order number that was checked, we could not find a matching order on your account. "
         "This says nothing about any other order number."
     ),
-    "order.not_found_some": "At least one order that was checked could not be found on your account.",
+    "order.not_found_some": (
+        "At least one order number that was checked did not match an order on your account." + _KEEPS_CONFIRMED
+    ),
     "order.unavailable": "We could not retrieve the order information right now.",
     "order.unavailable_some": "At least one attempt to retrieve order information did not succeed.",
     "tracking.in_transit": "The shipment for order {order} is in transit.",
@@ -82,7 +86,8 @@ EN = MappingProxyType({
         "No refund decision has been made. This says nothing about any other order number."
     ),
     "refund.order_not_found_some": (
-        "At least one order number that was checked for a refund did not match an order on your account."
+        "At least one order number that was checked for a refund did not match an order on your account, "
+        "and that check produced no refund decision." + _KEEPS_CONFIRMED
     ),
     "refund.no_decision": (
         "We could not make a final refund decision automatically. This assistant has not issued a refund."

@@ -48,7 +48,9 @@ ORDER_NOT_FOUND = ("For the order number that was checked, we could not find a m
                    "This says nothing about any other order number.")
 REFUND_NOT_FOUND = ("For the order number that was checked, we could not find a matching order on your account. "
                     "No refund decision has been made. This says nothing about any other order number.")
-REFUND_NOT_FOUND_SOME = "At least one order number that was checked for a refund did not match an order on your account."
+REFUND_NOT_FOUND_SOME = ("At least one order number that was checked for a refund did not match an order on your account, "
+                         "and that check produced no refund decision. This does not change the confirmed information "
+                         "about any order named in this reply.")
 PROFILE_NOT_FOUND = "We could not find a profile for the customer reference that was checked."
 REFUND_UNAVAILABLE = "We could not check refund eligibility right now."
 NOTHING = ("I cannot confirm that any action was taken: no support case is confirmed for this request "
