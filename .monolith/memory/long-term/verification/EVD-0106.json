@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0106",
+  "storyId": "HERMES-VER-001",
+  "command": ".venv/bin/python docs/hermes/ver-002/compositional/mutation_check.py",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T16:53:58.173Z",
+  "gitHead": "92878f0d0452b153dcfdce5515ddd1452797d70a",
+  "dirty": false,
+  "note": null,
+  "durationMs": 63605
+}

@@ -1,0 +1,37 @@
+--- differs + ('lookup_order', 'order_0001')
+The refund checks for order order_008 gave different results, so no refund decision is stated for it.
+At least one order number that was checked did not match an order on your account. This does not change the confirmed information about any order named in this reply.
+--- differs + ('get_order_tracking', 'order_0001')
+The refund checks for order order_008 gave different results, so no refund decision is stated for it.
+At least one order number that was checked did not match an order on your account. This does not change the confirmed information about any order named in this reply.
+--- differs + ('lookup_order', 'order_777')
+The refund checks for order order_008 gave different results, so no refund decision is stated for it.
+At least one attempt to retrieve order information did not succeed.
+--- differs + ('check_refund_eligibility', 'order_0001')
+The refund checks for order order_008 gave different results, so no refund decision is stated for it.
+At least one order number that was checked for a refund did not match an order on your account, and that check produced no refund decision. This does not change the confirmed information about any order named in this reply.
+
+own orders: ['order_001', 'order_008']; atoms: 23; answers judged: 1794
+
+## Observed answers without any named order (read by the reviewer, not judged)
+--- lookup missing + lookup missing
+For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.
+--- refund missing + lookup missing
+For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.
+For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.
+--- refund raises + lookup missing
+We could not check refund eligibility right now.
+For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.
+--- refund missing + lookup raises
+For the order number that was checked, we could not find a matching order on your account. No refund decision has been made. This says nothing about any other order number.
+We could not retrieve the order information right now.
+--- lookup missing + lookup raises
+For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.
+At least one attempt to retrieve order information did not succeed.
+
+## Observed: an unknown refund check for another number beside a found order
+We could not check refund eligibility right now.
+Order order_001 has been delivered.
+Order order_001 total: 129.99 EUR.
+
+RESULT: all properties held
