@@ -273,3 +273,19 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** No production code change. Finalization of HERMES-VER-001 stops at the Formal Closure Gate, ADR-014 stays `proposed`, commercial blockers (D116) are unchanged.
 **Source:** owner brief "OPERATION VERITAS II — CONSOLIDATIO FINALIS"
+
+### DEC-2026-0016 — Formal closure of HERMES-VER-001 and acceptance of ADR-014
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001 — Outcome Integrity
+**Status:** Active
+
+**Context:** Independent acceptance ended with ACCEPTED WITH EXPLICIT LIMITATIONS and Final Consolidation was complete.
+**Decision:**
+- The owner authorized one `finalize campaign apply` of `HERMES-VER-001-CLOSURE`, digest `d4dd65a4fa657b3484dbbfad7e6e4aeffc4e4c66ba0983a44a2ff584d2fcdcd9`, at `32868aa`.
+- ADR-014 is accepted in the revision prepared by Final Consolidation.
+- The redundant order-number request is recorded as a low-priority tech-debt TODO (IDEA-010), not fixed now.
+- Push waits for the Publication Security Audit Gate and an explicit owner decision.
+
+**Consequences:** HERMES-VER-001 is COMPLETED. The capsule and the execution history say ADR-014 was `proposed`: that was true at finalization and they are not rewritten. Accepted limitations and commercial blockers (REC-001, IDEA-006, no Finnish localization, no live LLM validation) stay.
+**Source:** owner brief "OPERATION VERITAS II — RITUAL OF CLOSURE"

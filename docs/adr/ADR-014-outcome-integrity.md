@@ -2,17 +2,17 @@
 type: adr
 id: ADR-014
 title: Outcome Integrity — ответ заявляет только подтверждённый исполнением результат
-status: proposed
-date: 2026-12-25
+status: accepted
+date: 2026-12-26
 revised: 2026-12-26
 ---
 
 # ADR-014 — Outcome Integrity
 
-Статус `proposed`: принятие — решение владельца после приёмки HERMES-VER-001 (`DEC-2026-0012`, D101). Принцип принят
-владельцем 2026-12-25 (`DEC-2026-0007`), вариант архитектуры — там же, где D63 (`DEC-2026-0008`); сам ADR не принят.
-Редакция 4 (2026-12-26) описывает реализованную архитектуру после remediation BL-1, BL-2 и BL-3 в проверенных
-границах (`docs/hermes/ver-002/research/16-COMPOSITIONAL-INTEGRITY-ACCEPTANCE.md`, D125, D126).
+Статус `accepted`: принят владельцем 2026-12-26 после финализации HERMES-VER-001 (`DEC-2026-0016`). Принцип принят
+2026-12-25 (`DEC-2026-0007`), вариант архитектуры — там же, где D63 (`DEC-2026-0008`). Редакция 4 (2026-12-26) описывает
+реализованную архитектуру после remediation BL-1, BL-2 и BL-3 в проверенных границах. Принятие не является заявлением о
+коммерческой готовности.
 
 ## Принцип
 
@@ -141,6 +141,17 @@ Individually justified statements must not compose into an unjustified conclusio
   из ответа убраны.
 - Принуждение на уровне платформы (composer получает результаты инструментов) потребовало бы изменения замороженного
   контракта `FinalComposer` — отдельное решение владельца.
+
+## Провенанс независимой приёмки
+
+| Приёмка | Вердикт | Отчёт |
+| --- | --- | --- |
+| Первая | REJECTED | `docs/hermes/ver-002/research/12-INDEPENDENT-FINAL-ACCEPTANCE.md` |
+| Повторная | REJECTED | `docs/hermes/ver-002/research/14-INDEPENDENT-RE-ACCEPTANCE.md` |
+| Третья | ACCEPTED WITH EXPLICIT LIMITATIONS | `docs/hermes/ver-002/research/16-COMPOSITIONAL-INTEGRITY-ACCEPTANCE.md` |
+
+Вердикт утверждён владельцем (D125, D126). Принятые ограничения — `docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md` §8 и
+отчёт 16 §10; они действуют и после принятия ADR.
 
 ## История редакций
 

@@ -226,7 +226,7 @@ Stories не заводились. API-004 HTTP slice, Evaluation Framework, а�
 | Story | Title | Status |
 | --- | --- | --- |
 | HERMES-VIG-001 | Regression Integrity Restoration (подготовительная) | COMPLETED |
-| HERMES-VER-001 | Outcome Integrity (подготовительная; не финализирована, DEC-2026-0007) | IN PROGRESS |
+| HERMES-VER-001 | Outcome Integrity (подготовительная; принята с ограничениями, DEC-2026-0016) | COMPLETED |
 
 ### Phase E2-05 — Communication & Integration
 
@@ -269,4 +269,4 @@ Email — высокий внешний риск, не в первый эксп�
 ## Current Focus
 
 Active Phase: —
-Active Story: HERMES-VER-001
+Active Story: —

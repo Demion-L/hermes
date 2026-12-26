@@ -238,3 +238,15 @@ Use this when you need to know:
 **Key outputs:** docs/hermes/vig-001/00-REPORT.md, docs/hermes/vig-001/mutation_check.py
 
 ---
+
+### HERMES-VER-001 — Outcome Integrity
+
+**Date:** 2026-12-26
+**Status:** COMPLETED
+**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-ver-001.md`
+
+**Summary:** Outcome Integrity (VERITAS I и II): ответ клиенту составляется только из подтверждённых фактов; принято с явными ограничениями. Не заявление о коммерческой готовности: REC-001, IDEA-006 и отсутствие финской локализации остаются блокерами.
+
+**Key outputs:** docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md, docs/adr/ADR-014-outcome-integrity.md, docs/hermes/ver-002/research/16-COMPOSITIONAL-INTEGRITY-ACCEPTANCE.md
+
+---

@@ -23,29 +23,27 @@ referenced_by:
 
 ## Current Story
 
-**Story:** HERMES-VER-001 — Outcome Integrity
+No active story recorded.
 
-Продолжается как VERITAS II (D69). Независимая приёмка: **ACCEPTED WITH EXPLICIT LIMITATIONS**, implementation
-принята владельцем в проверенных границах (`DEC-2026-0015`, D125, D126). Стоит на **Formal Closure Gate**: отчёт —
-`docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md`. План — `.monolith/context/planned/HERMES-VER-001.md`. Story не
-финализирована, ADR-014 `proposed`, push запрещён (D134).
-
-Previous recorded story: **HERMES-VIG-001 — Regression Integrity Restoration** (COMPLETED 2026-12-25)
+Previous recorded story: **HERMES-VER-001 — Outcome Integrity** (COMPLETED 2026-12-26)
 
 ---
 
 ## Last Finalization
 
-**Story:** HERMES-VIG-001 — Regression Integrity Restoration
-**Date:** 2026-12-25
-**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-vig-001.md`
+**Story:** HERMES-VER-001 — Outcome Integrity
+**Date:** 2026-12-26
+**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-ver-001.md`
 
 ---
 
 ## Current Operational Focus
 
 HERMES (бывший SupportOps Agent). Epoch II: фазы E2-00…E2-03 завершены, E2-04 не начата и без решения владельца не
-начинается. Идёт операция VERITAS (HERMES-VER-001): достоверность утверждений о результатах действий.
+начинается. Операция VERITAS II завершена 2026-12-26: HERMES-VER-001 финализирована, ADR-014 `accepted`
+(`DEC-2026-0016`, отчёт — `docs/hermes/ver-002/18-FORMAL-CLOSURE.md`). Остановка на Publication Security Audit Gate:
+push запрещён до решения владельца. Коммерческие блокеры: HERMES-REC-001, IDEA-006, нет финской локализации, нет
+проверки с реальной LLM.
 
 Что финализировано — только по `memory/working/story-index.md`. Missions — по `monolith mission list`.
 

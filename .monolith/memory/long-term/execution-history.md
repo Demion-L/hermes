@@ -171,3 +171,12 @@ Each entry is written by the finalize-story skill at story completion.
 **Decision:** Владелец принял результаты OPERATION VIGILIA с задокументированными ограничениями; Story отнесена к E2-04 как подготовительная, фаза не начата.
 **Build:** PASS — полный pytest с PostgreSQL и governance check, Evidence на ревизии финализации.
 **Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-vig-001.md`
+
+---
+
+## HERMES-VER-001 — Outcome Integrity (2026-12-26)
+
+**Phase:** E2-04 — AI Dispatcher
+**Decision:** Outcome Integrity принята с явными ограничениями (D125, D126); ADR-014 proposed.
+**Build:** Evidence campaign HERMES-VER-001-CLOSURE.
+**Capsule:** `.monolith/memory/working/phases/phase-e2-04/stories/story-hermes-ver-001.md`

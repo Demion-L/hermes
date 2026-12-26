@@ -8,7 +8,7 @@ authority: authoritative
 
 # Session Handoff
 
-Transfer capsule for the next AI session. Состояние на 2026-12-24.
+Transfer capsule for the next AI session. Состояние на 2026-12-26.
 
 ---
 
@@ -18,38 +18,25 @@ Transfer capsule for the next AI session. Состояние на 2026-12-24.
 
 ---
 
-## Objective
+## Completed
 
-HERMES-GOV-001 — восстановление документации и governance (без изменения бизнес-кода, без Phase 04).
-Задание и замороженные идентификаторы: `docs/hermes/gov-001/04-EXECUTION-BRIEF.md`.
-
----
-
-## Current State
-
-- Фазы Epoch II E2-00…E2-03 завершены; E2-04…E2-10 — PLANNED.
-- Путь сервиса неполон: нет готовой сборки HTTP-сервера с `/v1`; worker собирает SupportOps без классификатора
-  (`context/planned/SUPPORTOPS-API-004.md`).
-- Открытые Stories Epoch I: API-004 (IN PROGRESS), EVAL-001 (IN PROGRESS), SEC-004 и остальные — PLANNED.
-- Ретроактивная финализация 15 Stories `HERMES-E2P02-01…07`, `E2P03-01…08` подготовлена:
-  `docs/hermes/gov-001/campaign/README.md`. `apply` — только после утверждения digest владельцем. Выполнена ли она —
-  проверять по `memory/working/story-index.md`.
-- Планы: `context/planned/`. Решения и отчёты операции: `docs/hermes/gov-001/`.
+HERMES-VER-001 — Outcome Integrity (операция VERITAS II): финализирована campaign `HERMES-VER-001-CLOSURE`, ADR-014
+`accepted`. Отчёт: `docs/hermes/ver-002/18-FORMAL-CLOSURE.md`. Принятые ограничения —
+`docs/hermes/ver-002/17-FINAL-CONSOLIDATION.md` §8.
 
 ---
 
 ## Constraints
 
-- Не выполнять `monolith state adopt` на архивных файлах `.git/monolith/legacy/`: он заменяет общий state меньшим набором
-  (`docs/hermes/gov-001/03-RECOVERY-PLAN.md` §3). Общий state — `<git-common-dir>/monolith/state.json`.
-- `campaign apply` и push — только с разрешения владельца.
-- Ретроактивные записи не выдавать за историю разработки: Missions и checkpoints для Phase 02/03 тогда не велись.
-- Phase 04 не начинать без решения владельца.
+- Push запрещён до Publication Security Audit и явного разрешения владельца.
+- HERMES не объявляется коммерчески готовым: HERMES-REC-001 (TD-009), IDEA-006, нет финской локализации, нет проверки
+  с реальной LLM.
+- HERMES-REC-001, IDEA-006 и фазу E2-04 не начинать без решения владельца.
+- Не выполнять `monolith state adopt` на архивных файлах `.git/monolith/legacy/`.
+- `campaign apply` — только с разрешения владельца на конкретный digest.
 
 ---
 
 ## Next Step
 
-Результаты HERMES-GOV-001 интегрированы в `main` (не опубликованы). Ожидается утверждение владельцем digest campaign
-(`docs/hermes/gov-001/campaign/README.md`). Текущие Missions —
-`monolith mission list`.
+Решение владельца о Publication Security Audit и публикации.

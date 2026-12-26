@@ -19,6 +19,6 @@
 | [ADR-011](ADR-011-application-level-tenant-isolation.md) | Изоляция tenant на уровне приложения, без RLS | accepted | 2026-11-28 | реконструирован |
 | [ADR-012](ADR-012-monolith-is-not-a-runtime-dependency.md) | MONOLITH — инструмент разработки, не runtime-зависимость HERMES | accepted | 2026-11-27 | реконструирован |
 | [ADR-013](ADR-013-hermes-agora-responsibility-boundary.md) | Граница ответственности HERMES и AGORA | accepted | 2026-12-24 | новое решение |
-| [ADR-014](ADR-014-outcome-integrity.md) | Outcome Integrity: ответ заявляет только подтверждённый исполнением результат | proposed | — | новое решение |
+| [ADR-014](ADR-014-outcome-integrity.md) | Outcome Integrity: ответ заявляет только подтверждённый исполнением результат | accepted | 2026-12-26 | новое решение |
 
 Следующий свободный номер: ADR-015. Описание текущего устройства системы — [docs/architecture/overview.md](../architecture/overview.md).
