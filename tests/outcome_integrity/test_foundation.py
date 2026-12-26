@@ -33,6 +33,7 @@ from hermes_capabilities.outcomes import (
 from hermes_capabilities.property_maintenance.capability import (
     build_capability,
     build_profile,
+    build_runtime,
     make_run_request,
 )
 from hermes_capabilities.property_maintenance.models import MaintenanceRequest
@@ -387,10 +388,11 @@ def test_an_empty_model_answer_does_not_hide_a_confirmed_case(text):
 
 def test_a_work_order_of_another_request_is_not_disclosed():
     store = PropertyStore()
-    profile = profile_of(build_capability(store, readable=build_profile().allowed_tools))
-    AgentRuntime(Scripted([ORDER]), profile).run(request("REQ-1"))
-    other = AgentRuntime(Scripted([]), profile).run(request("REQ-2"))
-    same = AgentRuntime(Scripted([]), profile).run(request("REQ-1"))
+    runtime = build_runtime(Scripted([ORDER]), store)
+    runtime.run(request("REQ-1"))
+    runtime.client = Scripted([])
+    other = runtime.run(request("REQ-2"))
+    same = runtime.run(request("REQ-1"))
     (ref,) = store.work_orders
     assert ref not in other, "INV-OBJECT-AUTHORIZATION"
     assert ref in same, "INV-EARLIER-RECORD"

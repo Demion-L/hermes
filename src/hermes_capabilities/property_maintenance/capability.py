@@ -15,7 +15,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
-from hermes_core.authorization import AllowListPolicy, AuthorizationDecision
 from hermes_core.contracts import (
     AgentProfile,
     Capability,
@@ -36,6 +35,7 @@ from hermes_capabilities.outcomes import (
     Reader,
     Reading,
 )
+from hermes_capabilities.read_grant import granted_operations, is_running, running
 
 from . import tools
 from .composer import (
@@ -143,7 +143,8 @@ def _work_order_reader(store: PropertyStore) -> Reader:
         order = store.work_order(ref)
         if order is None or not _WORK_ORDER_ID_RE.fullmatch(ref):
             raise ValueError("no such record")  # the recorder reads this as unknown
-        return {"ref": ref, "urgency": order.urgency.value, "category": order.category.value}
+        return {"ref": ref, "urgency": order.urgency.value, "category": order.category.value,
+                "unit": order.unit_id, "resident": order.resident_id}
 
     return _reader("created", created)
 
@@ -152,38 +153,29 @@ _READ_ESCALATION = _reader("escalated", lambda _r: {"ref": "escalated"})
 _READ_UNIT = _reader("found", lambda r: {"ref": r["unit_id"]})
 
 
-def _read_grant(profile: ResolvedProfile) -> frozenset[str]:
-    """Operations whose records may be read under ``profile``: those the Gate would execute now.
-
-    Only the standard policy grants a read: a missing, replaced or unknown policy grants nothing,
-    and neither does a tool that needs an approval."""
-
-    context, policy = profile.context, profile.policy
-    if context is None or type(policy) is not AllowListPolicy:
-        return frozenset()
-    return frozenset(
-        name for name, spec in profile.tools.items()
-        if policy.authorize(spec, context).decision is AuthorizationDecision.ALLOW
-    )
-
-
 def build_capability(
     store: PropertyStore,
     wrap: HandlerWrapper | None = None,
     *,
     extra_trusted_params: Mapping[str, str] | None = None,
-    readable: frozenset[str] | Callable[[], frozenset[str]] = frozenset(),
 ) -> Capability:
     """``wrap`` — точка для harness (шпион/инъекция сбоев) без изменения ядра.
 
     ``extra_trusted_params`` — дополнительные ``trusted_params`` каждого инструмента (их задаёт
     фабрика; этот модуль не знает о зарезервированных ключах и не строит такой контекст).
 
-    ``readable`` — операции, чьи прежние записи приложение разрешает читать из store для своего
-    (resident, request). По умолчанию ничего не читается. Функция вызывается в момент чтения и
-    отражает действующие тогда права; frozenset — постоянное разрешение приложения, отзыв прав
-    профиля его не меняет."""
+    Capability, построенная этой функцией, прежних записей не читает: право чтения есть только у
+    runtime из ``build_runtime`` и вычисляется в момент чтения."""
 
+    return _capability(store, wrap, extra_trusted_params, None)
+
+
+def _capability(
+    store: PropertyStore,
+    wrap: HandlerWrapper | None,
+    extra_trusted_params: Mapping[str, str] | None,
+    readable: Callable[[], frozenset[str]] | None,
+) -> Capability:
     extra = dict(extra_trusted_params or {})
 
     w = wrap or (lambda _name, handler: handler)
@@ -193,7 +185,7 @@ def build_capability(
         return ToolSpec(name, description, args, w(name, partial(handler, store)), **kw)
 
     def read_store(subject):
-        return records_of_request(store, readable() if callable(readable) else readable, subject)
+        return records_of_request(store, readable(), subject)
 
     recorder = OutcomeRecorder(CAPABILITY_ID, read_store if readable else None)
 
@@ -250,21 +242,24 @@ def build_profile(**over) -> AgentProfile:
     return AgentProfile(**base)
 
 
-def resolve(
-    store: PropertyStore,
-    wrap: HandlerWrapper | None = None,
-    *,
-    readable: frozenset[str] | Callable[[], frozenset[str]] = frozenset(),
-    **profile_over,
-) -> ResolvedProfile:
-    """A resolved profile reads no earlier records unless the caller grants it."""
+def resolve(store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> ResolvedProfile:
+    """A resolved profile reads no earlier records."""
 
-    capability = build_capability(store, wrap, readable=readable)
+    return _resolve(build_capability(store, wrap), profile_over)
+
+
+def _resolve(capability: Capability, profile_over: Mapping[str, object]) -> ResolvedProfile:
     return CapabilityRegistry([capability]).resolve(build_profile(**profile_over))
 
 
+class _PropertyRuntime(AgentRuntime):
+    def run(self, request: RunRequest) -> str:
+        with running(self):
+            return super().run(request)
+
+
 def build_runtime(client, store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> AgentRuntime:
-    """Тот же ``AgentRuntime``, что и у SupportOps.
+    """Тот же цикл ``AgentRuntime``, что и у SupportOps.
 
     Право чтения прежних записей берётся из профиля ЭТОГО runtime в момент чтения и только пока
     идёт его собственный run: отзыв прав (``reconfigure``) действует сразу, а копия профиля в
@@ -274,12 +269,12 @@ def build_runtime(client, store: PropertyStore, wrap: HandlerWrapper | None = No
 
     def granted() -> frozenset[str]:
         runtime = holder[0]() if holder else None
-        # the core's own answer to "is the calling thread inside this runtime's run?"
-        if runtime is None or runtime._trusted_state() is None:
+        if runtime is None or not is_running(runtime):
             return frozenset()
-        return _read_grant(runtime.profile)
+        return granted_operations(runtime.profile)
 
-    runtime = AgentRuntime(client, resolve(store, wrap, readable=granted, **profile_over))
+    capability = _capability(store, wrap, None, granted)
+    runtime = _PropertyRuntime(client, _resolve(capability, profile_over))
     holder.append(weakref.ref(runtime))
     return runtime
 

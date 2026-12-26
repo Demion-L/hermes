@@ -202,7 +202,7 @@ def _identity(tenant, prof, i):
     return ticket(i, "maint", "R-900" if tenant == C else "R-001", "U-101")
 
 
-FOREIGN = {("support", "A"): FACTS[("C", SUPPORT)], ("support", "C"): FACTS[("A", SUPPORT)], ("maint", "B"): "Harbor Point", ("maint", "C"): "Maple Court"}
+FOREIGN = {("support", "A"): FACTS[("C", SUPPORT)], ("support", "C"): FACTS[("A", SUPPORT)], ("maint", "B"): FACTS[("C", MAINT)], ("maint", "C"): FACTS[("B", MAINT)]}
 
 
 def _own_data(answer: str, key: str, kind: str) -> tuple[bool, bool]:

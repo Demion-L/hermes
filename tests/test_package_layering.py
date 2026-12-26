@@ -24,7 +24,7 @@ _CAP = "hermes_capabilities.supportops"
 CAPABILITY_ROOT = SRC / "hermes_capabilities" / "supportops"
 _RANKED = [  # снизу вверх; модули одного ранга друг друга не импортируют
     {"supportops_agent.models", "hermes_capabilities.errors", "hermes_capabilities.outcomes",
-     "hermes_capabilities.messages"},
+     "hermes_capabilities.messages", "hermes_capabilities.read_grant"},
     {"supportops_agent.classification"},
     {"supportops_agent.business"},
     {f"{_CAP}.authorization", f"{_CAP}.tools", f"{_CAP}.templates"},

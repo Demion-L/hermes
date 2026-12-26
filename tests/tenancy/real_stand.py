@@ -39,8 +39,8 @@ PM_CALLS = [("get_unit_details", {}),
 FACTS = {
     ("A", SUPPORT): "total: 129.99 EUR",   # default SupportOps enterprise: order_001 amount (structural: ids are random)
     ("C", SUPPORT): "total: 25.00 USD",    # alt enterprise: same order id, other amount
-    ("B", MAINT): "Maple Court",      # default PM enterprise
-    ("C", MAINT): "Harbor Point",     # alt PM enterprise
+    ("B", MAINT): "U-101, floor 1.",  # default PM enterprise
+    ("C", MAINT): "U-101, floor 7.",  # alt PM enterprise: same unit id, other floor
 }
 
 

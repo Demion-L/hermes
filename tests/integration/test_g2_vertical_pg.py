@@ -133,7 +133,7 @@ def test_a_b_c_vertical_scenario_runs_end_to_end_on_the_real_stack(stack):
     hx, tx, cx = stack.submit(C, PM_BODY, PM_CALLS, profile="maintenance")
     assert stack.execute(cx)
     refused = _answer(stack, hx, tx)
-    assert "Maple Court" not in refused["answer"] and "Harbor Point" not in refused["answer"]
+    assert "floor" not in refused["answer"] and "U-101" not in refused["answer"]
     assert "could not verify" in refused["answer"].lower()
 
     got = {k: _answer(stack, h, t) for k, (h, t) in
@@ -142,8 +142,8 @@ def test_a_b_c_vertical_scenario_runs_end_to_end_on_the_real_stack(stack):
     # SAME identifiers, DIFFERENT data per tenant: tenant A sees the default enterprise, C its own
     assert "total: 129.99 EUR" in got["a"]["answer"] and "total: 129.99 EUR" not in got["c_support"]["answer"]
     assert "total: 25.00 USD" in got["c_support"]["answer"] and "total: 25.00 USD" not in got["a"]["answer"]
-    assert "Maple Court" in got["b"]["answer"] and "Harbor Point" in got["c_maint"]["answer"]
-    assert "Harbor Point" not in got["b"]["answer"] and "Maple Court" not in got["c_maint"]["answer"]
+    assert "floor 1." in got["b"]["answer"] and "floor 7." in got["c_maint"]["answer"]
+    assert "floor 7." not in got["b"]["answer"] and "floor 1." not in got["c_maint"]["answer"]
     # effects landed only in the owning tenant's store
     assert len(stack.store(A, "supportops").cases_snapshot()) == 1
     assert len(stack.store(C, "supportops").cases_snapshot()) == 1

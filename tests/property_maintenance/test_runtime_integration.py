@@ -36,7 +36,9 @@ def test_same_runtime_class_as_supportops():
     from hermes_capabilities.supportops.agent import SupportAgent
 
     rt = build_runtime(FakeClient(), PropertyStore())
-    assert type(rt) is AgentRuntime and issubclass(SupportAgent, AgentRuntime)
+    # the same core loop: the subclass only marks the run for the read grant
+    assert isinstance(rt, AgentRuntime) and issubclass(SupportAgent, AgentRuntime)
+    assert {n for n in vars(type(rt)) if not n.startswith("__")} == {"run"}
 
 
 def test_routine_request_creates_work_order_and_composes_answer():

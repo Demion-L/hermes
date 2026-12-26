@@ -86,8 +86,8 @@ def test_drain_executes_accepted_tickets_of_independent_tenants_end_to_end(ops):
     assert all(g["status"] == "completed" and g["answer"] for g in got.values()), got
     # same message and same order id, different tenants -> each answer is derived from its OWN tenant's data
     assert "Order order_001 has been delivered." in got["a"]["answer"] and "Order order_001 is paid." in got["c"]["answer"]
-    assert "Maple Court" in got["b"]["answer"] and "Harbor Point" not in got["b"]["answer"]
-    assert "Harbor Point" in got["m"]["answer"] and "Maple Court" not in got["m"]["answer"]  # demo-c: alternative seed
+    assert "floor 1." in got["b"]["answer"] and "floor 7." not in got["b"]["answer"]
+    assert "floor 7." in got["m"]["answer"] and "floor 1." not in got["m"]["answer"]  # demo-c: alternative seed
     for r in rows(ops):
         assert (r["status"], r["attempt"], r["config_version"]) == ("completed", 1, 1)
         assert r["lease_owner"] is None and r["lease_until"] is None and r["finished_at"] is not None

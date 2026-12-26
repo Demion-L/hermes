@@ -132,7 +132,7 @@ def test_single_run_scenarios(scenario_id):
     expected, orders, escalations = PLAIN[scenario_id]
     answer, store = play(scenario_id)
     if expected is None:  # M-02: the triage of this message is not what the scenario is about
-        assert 'Unit on record: U-101, building "Maple Court".' in answer and NONE_ORDER in answer
+        assert "Unit on record: U-101, floor 1." in answer and NONE_ORDER in answer
     else:
         assert answer == expected, f"INV-DEV-{scenario_id}"
     assert (len(store.work_orders), len(store.escalations)) == (orders, escalations)

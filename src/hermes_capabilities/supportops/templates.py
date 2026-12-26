@@ -43,7 +43,6 @@ EN = MappingProxyType({
     "tracking.in_transit": "The shipment for order {order} is in transit.",
     "tracking.delivered": "The shipment for order {order} is delivered.",
     "tracking.other": "There is a shipment record for order {order}.",
-    "tracking.carrier": "Carrier for order {order}: {carrier}.",
     "tracking.number": "Tracking number for order {order}: {number}.",
     "tracking.updated": "Last shipment update for order {order}: {date}.",
     "tracking.not_shipped": "Order {order} is not shipped yet.",

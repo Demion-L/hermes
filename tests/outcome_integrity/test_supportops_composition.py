@@ -189,7 +189,6 @@ READS = {
                    ("order.total", {"order": "order_001", "amount": "129.99", "currency": "EUR"})]),
     "in-transit": ("customer_002", [order("get_order_tracking", "order_002")],
                    [("tracking.in_transit", {"order": "order_002"}),
-                    ("tracking.carrier", {"order": "order_002", "carrier": "UPS"}),
                     ("tracking.number", {"order": "order_002", "number": "UPS-0002"}),
                     ("tracking.updated", {"order": "order_002", "date": "2026-08-07"})]),
     "not-shipped": ("customer_003", [order("get_order_tracking", "order_003")],

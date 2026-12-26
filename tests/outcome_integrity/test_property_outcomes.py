@@ -218,7 +218,7 @@ def test_outcomes_do_not_cross_residents_who_reuse_a_request_id():
 def test_unit_facts_come_from_the_tool_result_only():
     with_tool, _, _ = run(TAP, [UNIT])
     without_tool, _, _ = run(TAP, [])
-    assert 'Unit on record: U-101, building "Maple Court".' in with_tool and "Maple Court" not in without_tool
+    assert "Unit on record: U-101, floor 1." in with_tool and "Unit on record" not in without_tool
 
 
 @pytest.mark.parametrize("wrap,line", [

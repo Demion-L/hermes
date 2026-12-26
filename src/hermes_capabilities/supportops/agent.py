@@ -7,12 +7,12 @@ The capability itself never sees rights or runtime (G8).
 """
 
 import dataclasses
-from collections.abc import Sequence
+import weakref
+from collections.abc import Callable, Sequence
 
 from openai import OpenAI
 
 from hermes_core import tracing as _tracing  # noqa: F401
-from hermes_core.authorization import AllowListPolicy
 from hermes_core.contracts import AgentProfile, RunRequest, TrustedContext
 from hermes_core.executor import execute_tool_call
 from hermes_core.registry import CapabilityRegistry
@@ -36,6 +36,7 @@ from hermes_core.tracing import (  # noqa: F401
 )
 
 from hermes_capabilities.outcomes import journal_scope
+from hermes_capabilities.read_grant import granted_operations, is_running, running
 from hermes_capabilities.supportops.agent_state import AgentState as SupportAgentState
 from hermes_capabilities.supportops.authorization import (
     DEFAULT_POLICY,
@@ -76,6 +77,20 @@ from supportops_agent.classification import TicketClassifier
 from supportops_agent.models import SupportTicket
 
 
+def _read_grant_of(agent: "SupportAgent") -> Callable[[], bool]:
+    """May ``agent``'s current run read earlier cases? Asked at the moment of the read: the profile
+    it holds then must let it write cases (``reconfigure`` withdraws the grant at once)."""
+
+    reference = weakref.ref(agent)
+
+    def may_read() -> bool:
+        runtime = reference()
+        return (runtime is not None and is_running(runtime)
+                and "create_support_case" in granted_operations(runtime.profile))
+
+    return may_read
+
+
 class SupportAgent(AgentRuntime):
     manager_class = AgentRunManager
     state_class = SupportAgentState
@@ -111,6 +126,8 @@ class SupportAgent(AgentRuntime):
         """
 
         self.store = store if store is not None else SupportStore()
+        # the store the tools write to, when this agent knows it: its own, or the one it was given
+        self._tools_store = self.store if store is not None or tools is None else None
 
         self._classifier = classifier
         self._context = context
@@ -146,21 +163,6 @@ class SupportAgent(AgentRuntime):
     def refund_result(self, value) -> None:
         self.outcomes[REFUND_STEP] = value
 
-    def _readable_store(self) -> SupportStore | None:
-        """The store, if the application's allow-list lets this agent write cases; else no reads.
-
-        The policy is not asked: it decides calls, not reads. Only the standard allow-list policy
-        is known to allow what the list allows: with a replaced policy, or with none (every call is
-        then refused), nothing is read (fail-closed).
-        """
-
-        spec = next((t for t in self._tools if t.name == "create_support_case"), None)
-        if spec is None or spec.requires_approval or self._context is None:
-            return None
-        if type(self._policy) is not AllowListPolicy:
-            return None
-        return self.store if spec.name in self._context.allowed_tools else None
-
     def _build_profile(self):
         """Профиль из зависимостей агента (права приходят только из `context` приложения)."""
 
@@ -174,7 +176,10 @@ class SupportAgent(AgentRuntime):
             trusted_keys=frozenset({"customer_id", "ticket_id"}),
         )
         resolved = CapabilityRegistry(
-            [support_capability(self._classifier, self._refund_evaluator, tools=self._tools, store=self._readable_store())]
+            [support_capability(
+                self._classifier, self._refund_evaluator, tools=self._tools,
+                store=self._tools_store, may_read=_read_grant_of(self),
+            )]
         ).resolve(profile)
         return dataclasses.replace(resolved, context=self._context, policy=self._policy)
 
@@ -200,5 +205,5 @@ class SupportAgent(AgentRuntime):
             ),
             payload=ticket,
         )
-        with journal_scope():
+        with journal_scope(), running(self):
             return super().run(request)

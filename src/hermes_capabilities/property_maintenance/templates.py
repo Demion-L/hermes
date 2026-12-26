@@ -21,8 +21,8 @@ _EN = MappingProxyType({
     "urgency.urgent": "This request is urgent.",
     "urgency.routine": "This is a routine repair.",
     "urgency.cosmetic": "This is a cosmetic request.",
-    "unit.on_record": 'Unit on record: {ref}, building "{building}".',
-    "unit.on_record_no_building": "Unit on record: {ref}.",
+    "unit.on_record": "Unit on record: {ref}.",
+    "unit.on_record_floor": "Unit on record: {ref}, floor {floor}.",
     # "recorded": the record exists; "earlier": it was there and this run did not create it
     "order.recorded": "Work order {ref} is recorded for your unit.",
     "order.earlier": "Work order {ref} was already on record for this request.",

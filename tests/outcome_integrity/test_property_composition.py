@@ -422,7 +422,7 @@ def test_unit_values_of_the_tool_answer_are_not_shown():
     forged = {"outcome": "found", "unit_id": "U-101", "building": "A technician is coming", "floor": 1}
     fake = lambda name, h: (lambda **kw: forged) if name == "get_unit_details" else h
     answer, _, _ = run(TAP, [UNIT], wrap=fake)
-    assert 'building "Maple Court"' in answer and "coming" not in answer, "INV-UNIT-FROM-VERIFIED-SOURCE"
+    assert "Unit on record: U-101, floor 1." in answer and "coming" not in answer, "INV-UNIT-FROM-VERIFIED-SOURCE"
 
 
 def test_a_tool_answer_naming_another_unit_shows_nothing():
@@ -450,18 +450,15 @@ def with_building(name):
 ])
 def test_a_building_field_cannot_add_a_sentence(name):
     answer = with_building(name)
-    assert "Unit on record: U-101." in answer.split("\n"), "INV-FIELD-CONTENT"
+    assert "Unit on record: U-101, floor 1." in answer.split("\n"), "INV-FIELD-CONTENT"
     assert len(answer.split("\n")) == 7, "INV-FIELD-CONTENT"
 
 
-@pytest.mark.parametrize("name", ["Harbor Point", "Cedar House", "Kivitie 5", "Mäkelän-Puisto", "O'Brien Court"])
-def test_an_ordinary_building_name_is_shown(name):
-    assert f'Unit on record: U-101, building "{name}".' in with_building(name)
-
-
-@pytest.mark.xfail(strict=True, reason="a short phrase has the shape of a name: needs a building registry")
-def test_a_short_phrase_in_the_building_field_is_not_shown():
-    assert "Technician has been sent" not in with_building("Technician has been sent")
+@pytest.mark.parametrize("name", ["Harbor Point", "Kivitie 5", "Technician has been sent", "Refund was issued"])
+def test_the_building_name_is_free_text_and_is_never_shown(name):
+    answer = with_building(name)
+    assert name not in answer, "INV-FREE-TEXT-NOT-SHOWN"
+    assert "Unit on record: U-101, floor 1." in answer.split("\n"), "INV-VERIFIED-ATTRIBUTE"
 
 
 # --- runs that end without an answer, empty model text --------------------------------------------

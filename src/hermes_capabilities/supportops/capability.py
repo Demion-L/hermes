@@ -5,10 +5,11 @@ the core only through ``hermes_core`` contracts (``Capability``, ``PreStep``, ``
 ``ToolSpec``). The capability never receives an ``ExecutionContext`` or a policy (G8).
 """
 
+import contextvars
 import dataclasses
 import re
-from collections.abc import Sequence
-from functools import partial
+from collections.abc import Callable, Sequence
+from datetime import date
 from types import MappingProxyType
 
 from hermes_core.contracts import (
@@ -28,7 +29,6 @@ from hermes_capabilities.messages import DEFAULT_LOCALE, Message
 from hermes_capabilities.outcomes import (
     ActionReport,
     JournalStep,
-    Label,
     OperationRecord,
     Outcome,
     OutcomeRecorder,
@@ -317,6 +317,53 @@ _CASE_CONFIRMED = frozenset({"created", "already_exists"})
 _CASE_REFUSED = frozenset({"ticket_context_required", "identity_verification_required"})
 
 
+_CASE_ID_RE = re.compile(r"case_[0-9a-f]{10}")
+# (customer, ticket) the handler of the current call was given: a reader sees only its answer
+_CALL: contextvars.ContextVar[tuple[str, str] | None] = contextvars.ContextVar("support_call", default=None)
+
+
+def _attributed(spec: ToolSpec) -> ToolSpec:
+    handler = spec.handler
+
+    def called(**kwargs):
+        _CALL.set((kwargs.get("trusted_customer_id"), kwargs.get("trusted_ticket_id")))
+        return handler(**kwargs)
+
+    return dataclasses.replace(spec, handler=called)
+
+
+def _owned_order_reader(store: SupportStore | None, reader: Callable) -> Callable:
+    """An order is named only if the store holds it for the customer of the call."""
+
+    def read(result) -> Reading:
+        reading = reader(result)
+        if store is None or not reading.facts.get("found"):
+            return reading
+        call, order = _CALL.get(), store.get_order(str(reading.facts["ref"]))
+        if call is None or order is None or order.customer_id != call[0]:
+            return Reading.unknown()
+        return reading
+
+    return read
+
+
+def _case_reader(store: SupportStore | None) -> Callable:
+    def read(result) -> Reading:
+        reading = _read_case(result)
+        if reading.outcome is not Outcome.COMPLETED:
+            return reading
+        ref, call = str(reading.facts["ref"]), _CALL.get()
+        if not _CASE_ID_RE.fullmatch(ref):
+            return Reading.unknown()
+        if store is not None and (
+            call is None or ref not in {c.case_id for c in store.cases_for_ticket(call[1], customer_id=call[0])}
+        ):
+            return Reading.unknown()
+        return reading
+
+    return read
+
+
 def _read_case(result) -> Reading:
     outcome = result["outcome"]
     if outcome in _CASE_REFUSED:
@@ -345,11 +392,35 @@ _NOT_FOUND = MappingProxyType({"ref": "none", "found": False})
 _TRACKING_KINDS = frozenset({"tracking_found", "not_shipped", "no_shipment"})
 
 
-def _optional(name: str, value) -> dict[str, object]:
-    """One display fact of a system-of-record field, or nothing when it cannot be shown."""
+# Domain shapes of the values an answer may show (D96). A shape cannot prove a value is true: it only
+# keeps a field of the system of record from carrying a sentence. Free text is never shown.
+_ORDER_ID_RE = re.compile(r"[A-Za-z]{1,8}[-_]?[0-9]{1,12}")
+_CURRENCY_RE = re.compile(r"[A-Z]{3}")
+_TRACKING_RE = re.compile(
+    r"[A-Z]{2,4}(?:-[A-Z]{2,4})?-[0-9]{1,12}"  # prefixed form of the system of record
+    r"|(?=(?:[A-Z]*[0-9]){6})(?=[A-Z0-9]{8,34}\Z)(?:[A-Z]{0,4}[0-9]+)+[A-Z]{0,4}"  # carrier numbers
+)
+_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
-    text = value if type(value) is str else ""
-    return {name: Label(text)} if 0 < len(text) <= 80 and text.isprintable() else {}
+
+def _tracking_number(value: object) -> dict[str, object]:
+    return {"number": value} if type(value) is str and _TRACKING_RE.fullmatch(value) else {}
+
+
+def _iso_date(value: object) -> dict[str, object]:
+    if type(value) is not str or not _DATE_RE.fullmatch(value):
+        return {}
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return {}
+    return {"date": value}
+
+
+def _order_ref(value: object) -> str:
+    if type(value) is not str or not _ORDER_ID_RE.fullmatch(value):
+        raise ValueError("not an order identifier")  # the recorder reads this as unknown
+    return value
 
 
 def _read_order(result) -> Reading:
@@ -357,10 +428,12 @@ def _read_order(result) -> Reading:
         return Reading.completed(**_NOT_FOUND)
     if "outcome" in result:  # identity refusal
         return Reading.failed()
-    cents = result["amount_cents"]
+    cents, currency = result["amount_cents"], result["currency"]
+    if type(cents) is not int or cents < 0 or type(currency) is not str or not _CURRENCY_RE.fullmatch(currency):
+        return Reading.unknown()
     return Reading.completed(
-        ref=result["order_id"], found=True, status=str(result["status"]),
-        amount=f"{cents // 100}.{cents % 100:02d}", currency=result["currency"],
+        ref=_order_ref(result["order_id"]), found=True, status=str(result["status"]),
+        amount=f"{cents // 100}.{cents % 100:02d}", currency=currency,
     )
 
 
@@ -372,13 +445,14 @@ def _read_tracking(result) -> Reading:
         return Reading.failed()
     if outcome not in _TRACKING_KINDS:
         return Reading.unknown()
-    facts = {"ref": result["order_id"], "found": True, "kind": outcome}
+    facts = {"ref": _order_ref(result["order_id"]), "found": True, "kind": outcome}
     if outcome == "no_shipment":
         facts["status"] = str(result["order_status"])
     if outcome == "tracking_found":
         facts["shipment"] = str(result["shipment_status"])
-        for name, key in (("carrier", "carrier"), ("number", "tracking_number"), ("date", "last_update")):
-            facts.update(_optional(name, result.get(key)))
+        # the carrier name is free text of the system of record: it is not shown (D96)
+        facts.update(_tracking_number(result.get("tracking_number")))
+        facts.update(_iso_date(result.get("last_update")))
     return Reading.completed(**facts)
 
 
@@ -419,12 +493,12 @@ _READERS = MappingProxyType({
 })
 
 
-def _observed(recorder: OutcomeRecorder, spec: ToolSpec) -> ToolSpec:
+def _observed(recorder: OutcomeRecorder, spec: ToolSpec, store: SupportStore | None) -> ToolSpec:
     """``spec`` recording its outcome in the run journal, or ``spec`` itself when it cannot be
     attributed to the run's subject (then the answer says nothing about it)."""
 
     if spec.name == _CASE_TOOL:
-        return recorder.observe(spec, _CASE_SUBJECT, _read_case)
+        return recorder.observe(_attributed(spec), _CASE_SUBJECT, _case_reader(store))
     reader = _READERS.get(spec.name)
     if reader is None or "trusted_customer_id" not in spec.trusted_params:
         return spec
@@ -437,7 +511,9 @@ def _observed(recorder: OutcomeRecorder, spec: ToolSpec) -> ToolSpec:
             handler=lambda trusted_ticket_id=None, **kwargs: handler(**kwargs),
             trusted_params={**spec.trusted_params, "trusted_ticket_id": "ticket_id"},
         )
-    return recorder.observe(spec, _CASE_SUBJECT, reader)
+    if spec.name in ("lookup_order", "get_order_tracking"):
+        reader = _owned_order_reader(store, reader)
+    return recorder.observe(_attributed(spec), _CASE_SUBJECT, reader)
 
 
 # --- sentences --------------------------------------------------------------------------------
@@ -462,7 +538,7 @@ def _order_messages(operation: str, facts) -> list[Message]:
         return [_status_message(order, facts["status"]), Message("tracking.no_shipment", {"order": order})]
     shipment = facts["shipment"] if facts["shipment"] in _SHIPMENT_STATUSES else "other"
     lines = [Message(f"tracking.{shipment}", {"order": order})]
-    for name, message in (("carrier", "tracking.carrier"), ("number", "tracking.number"), ("date", "tracking.updated")):
+    for name, message in (("number", "tracking.number"), ("date", "tracking.updated")):
         if name in facts:
             lines.append(Message(message, {"order": order, name: str(facts[name])}))
     return lines
@@ -619,19 +695,28 @@ def support_capability(
     *,
     tools: Sequence[ToolSpec] | None = None,
     store: SupportStore | None = None,
+    may_read: Callable[[], bool] | None = None,
 ) -> Capability:
     """``tools`` — локальная конфигурация инструментов (``None`` — ``support_tools()`` над ``store``).
 
-    ``store`` — the application's grant to read this ticket's cases from that store. Without it
-    earlier records are not read: the answer does not state them and does not say there are none.
+    ``store`` — the store the tools write to: a confirmed case must be held there. Passing it
+    grants no read of earlier records. ``may_read`` is asked at the moment of each such read;
+    without it, or when it refuses, the answer does not state earlier records and does not say
+    there are none.
     """
 
     if tools is None:
         tools = support_tools(store)
+
+    def read_cases(subject: Subject) -> list[StoredRecord]:
+        if not may_read():
+            raise PermissionError("earlier cases are not readable now")  # unreadable, not "none"
+        return _cases_on_record(store, subject)
+
     recorder = OutcomeRecorder(
-        SUPPORT_CAPABILITY_ID, None if store is None else partial(_cases_on_record, store)
+        SUPPORT_CAPABILITY_ID, None if store is None or may_read is None else read_cases
     )
-    observed = tuple(_observed(recorder, spec) for spec in tools)
+    observed = tuple(_observed(recorder, spec, store) for spec in tools)
     steps = [JournalStep(recorder, ("customer_id", "ticket_id"))]
     if classifier is not None:
         steps.append(ClassificationStep(classifier))

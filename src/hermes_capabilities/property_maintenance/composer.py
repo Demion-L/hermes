@@ -12,6 +12,7 @@ The trace states describe this run only; a record of an earlier run never turns 
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Mapping
 
@@ -28,20 +29,17 @@ EMERGENCY_WORK_ORDER = "create_emergency_work_order"
 ESCALATION = "escalate_to_human"
 UNIT_DETAILS = "get_unit_details"  # a read: it only decides whether the verified unit is shown
 
-# A building name is free text of the system of record. This bounds its shape (a short name, no
-# punctuation that builds sentences); it cannot prove that a short phrase is a name.
-_WORD = r"[0-9A-Za-zÀ-ÖØ-öø-ÿ]+"
-_BUILDING_RE = re.compile(rf"{_WORD}(?:[ '\-]{_WORD}){{0,3}}")
-_BUILDING_MAX = 40
+# The building name is free text of the system of record and is not shown (D96).
+_UNIT_ID_RE = re.compile(r"[A-Z]{1,4}-[0-9]{1,8}")
 
 
 def _unit_lines(report: ActionReport, unit: Unit | None) -> list[Message]:
     # the value shown is the pre-step's verified unit, never a field of the tool answer
-    if unit is None or unit.unit_id not in report.refs:
+    if unit is None or unit.unit_id not in report.refs or not _UNIT_ID_RE.fullmatch(unit.unit_id):
         return []
-    if len(unit.building) <= _BUILDING_MAX and _BUILDING_RE.fullmatch(unit.building):
-        return [Message("unit.on_record", {"ref": unit.unit_id, "building": unit.building})]
-    return [Message("unit.on_record_no_building", {"ref": unit.unit_id})]
+    if type(unit.floor) is int and -10 <= unit.floor <= 200:
+        return [Message("unit.on_record_floor", {"ref": unit.unit_id, "floor": unit.floor})]
+    return [Message("unit.on_record", {"ref": unit.unit_id})]
 
 
 def _is_new_or_undated(ref: str, report: ActionReport, unresolved: bool) -> bool:
@@ -159,6 +157,24 @@ def compose_final_answer(
 _OPERATIONS = (WORK_ORDER, EMERGENCY_WORK_ORDER, ESCALATION)
 
 
+def _own_orders(report: ActionReport, attributes: Mapping, unit: Unit | None) -> ActionReport:
+    """``report`` without work orders whose record belongs to another resident or unit: such a
+    confirmation is not one, and its reference is not shown."""
+
+    def foreign(ref: str) -> bool:
+        facts = attributes.get(ref, {})
+        return unit is None or (facts.get("unit"), facts.get("resident")) != (unit.unit_id, unit.resident_id)
+
+    dropped = {ref for ref in report.refs if foreign(ref)}
+    if not dropped:
+        return report
+    refs = tuple(ref for ref in report.refs if ref not in dropped)
+    return dataclasses.replace(
+        report, refs=refs, completed=bool(refs), unknown=True,
+        existing=tuple(ref for ref in report.existing if ref in refs),
+    )
+
+
 def _attributes(journal: RunJournal) -> dict[str, Mapping[str, object]]:
     """Recorded fields per reference: this run's readings, then the store's current records."""
 
@@ -181,16 +197,22 @@ class PropertyComposer:
         journal.close()
         decision = outcomes.get("urgency_triage")
         bound = outcomes.get("unit_binding")
+        unit = bound if isinstance(bound, Unit) else None
+        attributes = _attributes(journal)
+        # records of the store are already this resident's; only this run's answers are checked
+        this_run = {
+            r.facts["ref"]: r.facts for r in journal.project().this_run if r.outcome is Outcome.COMPLETED
+        }
         return compose_final_answer(
             decision if isinstance(decision, UrgencyDecision) else None,
             llm_text,
-            work_order=journal.report(WORK_ORDER),
-            emergency_work_order=journal.report(EMERGENCY_WORK_ORDER),
+            work_order=_own_orders(journal.report(WORK_ORDER), this_run, unit),
+            emergency_work_order=_own_orders(journal.report(EMERGENCY_WORK_ORDER), this_run, unit),
             escalation=journal.report(ESCALATION),
             unit=journal.report(UNIT_DETAILS),
-            bound_unit=bound if isinstance(bound, Unit) else None,
+            bound_unit=unit,
             on_record={operation: journal.on_record(operation) for operation in _OPERATIONS},
-            attributes=_attributes(journal),
+            attributes=attributes,
             locale=self._locale,
         )
 

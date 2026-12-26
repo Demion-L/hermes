@@ -409,7 +409,7 @@ CLAIM_REPEATS = int(os.environ.get("SEC004_CLAIM_REPEATS", "20"))  # 20 = the HX
 
 # structural markers: bare "12999"/"2500" occur by chance inside random ids (D23/D42). SupportOps states
 # the amount through its template, not as echoed tool output (HERMES-VER-001 I2).
-_OWN = {"a": "total: 129.99 EUR", "b": "Maple Court", "c_sup": "total: 25.00 USD", "c_pm": "Harbor Point"}
+_OWN = {"a": "total: 129.99 EUR", "b": "U-101, floor 1.", "c_sup": "total: 25.00 USD", "c_pm": "U-101, floor 7."}
 _SCRIPTS = {
     "a": [("lookup_order", {"order_id": "order_001"}), ("create_support_case", {"reason": "r", "priority": "low"})],
     "c_sup": [("lookup_order", {"order_id": "order_001"}), ("create_support_case", {"reason": "r", "priority": "low"})],

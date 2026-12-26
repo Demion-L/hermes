@@ -187,10 +187,10 @@ def test_partial_success_does_not_back_the_claim():
         calls.append(reason)
         if len(calls) > 1:
             return {"outcome": "ticket_context_required"}
-        return {"outcome": "created", "case": {"case_id": "case_1"}}
+        return {"outcome": "created", "case": {"case_id": "case_0000000001"}}
 
     a = agent([CASE, second], "I've opened two cases.", tools=with_tool(support_tools(), "create_support_case", handler=once))
-    assert a.run(ticket()) == f"{created('case_1')}\n{CASE_FAILED_STATEMENT}"
+    assert a.run(ticket()) == f"{created('case_0000000001')}\n{CASE_FAILED_STATEMENT}"
 
 
 def test_a_record_of_an_earlier_run_does_not_back_a_new_claim():
