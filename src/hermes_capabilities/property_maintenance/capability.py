@@ -34,6 +34,7 @@ from hermes_capabilities.outcomes import (
     OutcomeRecorder,
     Reader,
     Reading,
+    journal_scope,
 )
 from hermes_capabilities.read_grant import granted_operations, is_running, running
 
@@ -254,7 +255,7 @@ def _resolve(capability: Capability, profile_over: Mapping[str, object]) -> Reso
 
 class _PropertyRuntime(AgentRuntime):
     def run(self, request: RunRequest) -> str:
-        with running(self):
+        with journal_scope(), running(self):
             return super().run(request)
 
 

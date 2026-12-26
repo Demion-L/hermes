@@ -38,8 +38,10 @@ Intelligence proposes. Execution produces facts. Evidence establishes truth.
 - Субъект берётся только из `trusted_params`, не из аргументов модели.
 - Незнакомый ответ, исключение и подтверждение, не прошедшее проверку, — `unknown`, не `failed`.
 - **Жизненный цикл:** pre-step начинает журнал run и привязывает его к context потока; composer закрывает его;
-  закрытый журнал записей не принимает; вызов, который нельзя отнести к журналу, читается как `unknown`. SupportOps и
-  Property Maintenance через `build_runtime` работают в отдельном context на run; журнал не переживает процесс.
+  закрытый журнал записей не принимает; вызов, который нельзя отнести к журналу, читается как `unknown`.
+  `SupportAgent` и Property `build_runtime` ограничивают привязку одним run (`journal_scope`). В factory path (service,
+  worker) этого нет: после упавшего run привязка остаётся в context потока до следующего run, который начинает новую.
+  Журнал не переживает процесс.
 
 ### 3. Authorized Business Store Projection
 

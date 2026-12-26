@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import string
+from types import SimpleNamespace
 
 import pytest
 
@@ -36,7 +37,7 @@ from tests.tenancy.real_stand import build_real_stand
 from tests.tenancy.real_stand import ticket as stand_ticket
 
 from .scripted import Scripted
-from .test_foundation import ORDER, request
+from .test_foundation import ORDER, bound, request
 from .test_supportops_composition import CASE, case_line, lines, only_case, order, run, ticket
 
 
@@ -404,3 +405,17 @@ def test_the_service_path_checks_that_a_confirmed_case_is_on_record(monkeypatch)
     answer, _ = stand.run("tenant-a", None, stand_ticket(1, "support", "customer_001", "order_001"))
     assert "case_deadbeef00" not in answer, "INV-CASE-IS-ON-RECORD"
     assert EN["case.unknown"] in answer, "INV-CASE-IS-ON-RECORD"
+
+
+def test_a_failed_property_run_leaves_no_journal_bound():
+    def die(**kwargs):
+        if "previous_response_id" in kwargs:
+            raise RuntimeError("model down")
+        return real(**kwargs)
+
+    client = Scripted([ORDER])
+    real = client.responses.create
+    client.responses = SimpleNamespace(create=die)
+    with pytest.raises(RuntimeError):
+        build_runtime(client, PropertyStore()).run(request())
+    assert not bound(), "INV-CLOSED-JOURNAL"
