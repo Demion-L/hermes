@@ -6,12 +6,16 @@ root), а не capability и не LLM.
 """
 
 from __future__ import annotations
+
+import re
+import weakref
 from types import MappingProxyType
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
+from hermes_core.authorization import AllowListPolicy, AuthorizationDecision
 from hermes_core.contracts import (
     AgentProfile,
     Capability,
@@ -25,10 +29,10 @@ from hermes_core.registry import CapabilityRegistry, ResolvedProfile
 from hermes_core.runtime import AgentRuntime
 from hermes_core.trace import AgentStepType
 
+from hermes_capabilities.messages import Message
 from hermes_capabilities.outcomes import (
     JournalStep,
     OutcomeRecorder,
-    Label,
     Reader,
     Reading,
 )
@@ -44,16 +48,14 @@ from .composer import (
 from .models import MaintenanceRequest
 from .records import records_of_request
 from .store import PropertyStore
+from .templates import CATALOG
 from .urgency import assess_urgency
 
 CAPABILITY_ID = "property_maintenance"
 MODEL_NAME = "property-triage-model"  # метка модели в запросах; реального вызова нет
 MAX_STEPS = 6
 TRUSTED_KEYS = frozenset({"resident_id", "unit_id", "request_id"})
-DEGRADED_RESPONSE = (
-    "We could not verify your unit, so nothing has been created, sent or escalated. "
-    "Please contact the property office directly. If anyone is in danger, call emergency services."
-)
+DEGRADED_RESPONSE = CATALOG.render([Message("degraded.unit_unverified")])
 HandlerWrapper = Callable[[str, Callable[..., object]], Callable[..., object]]
 
 
@@ -129,9 +131,40 @@ def _reader(success: str, facts: Callable[[Mapping], dict[str, object]]) -> Read
     return read
 
 
-_READ_WORK_ORDER = _reader("created", lambda r: {"ref": r["work_order_id"]})
+_WORK_ORDER_ID_RE = re.compile(r"WO-[0-9]{4,8}")
+
+
+def _work_order_reader(store: PropertyStore) -> Reader:
+    """A confirmation counts only if the record is in the store; its attributes come from the record,
+    never from the arguments the model proposed."""
+
+    def created(result: Mapping) -> dict[str, object]:
+        ref = result["work_order_id"]
+        order = store.work_order(ref)
+        if order is None or not _WORK_ORDER_ID_RE.fullmatch(ref):
+            raise ValueError("no such record")  # the recorder reads this as unknown
+        return {"ref": ref, "urgency": order.urgency.value, "category": order.category.value}
+
+    return _reader("created", created)
+
+
 _READ_ESCALATION = _reader("escalated", lambda _r: {"ref": "escalated"})
-_READ_UNIT = _reader("found", lambda r: {"ref": Label(f"{r['unit_id']}, {r['building']}")})  # store fields
+_READ_UNIT = _reader("found", lambda r: {"ref": r["unit_id"]})
+
+
+def _read_grant(profile: ResolvedProfile) -> frozenset[str]:
+    """Operations whose records may be read under ``profile``: those the Gate would execute now.
+
+    Only the standard policy grants a read: a missing, replaced or unknown policy grants nothing,
+    and neither does a tool that needs an approval."""
+
+    context, policy = profile.context, profile.policy
+    if context is None or type(policy) is not AllowListPolicy:
+        return frozenset()
+    return frozenset(
+        name for name, spec in profile.tools.items()
+        if policy.authorize(spec, context).decision is AuthorizationDecision.ALLOW
+    )
 
 
 def build_capability(
@@ -139,7 +172,7 @@ def build_capability(
     wrap: HandlerWrapper | None = None,
     *,
     extra_trusted_params: Mapping[str, str] | None = None,
-    readable: frozenset[str] = frozenset(),
+    readable: frozenset[str] | Callable[[], frozenset[str]] = frozenset(),
 ) -> Capability:
     """``wrap`` — точка для harness (шпион/инъекция сбоев) без изменения ядра.
 
@@ -147,7 +180,9 @@ def build_capability(
     фабрика; этот модуль не знает о зарезервированных ключах и не строит такой контекст).
 
     ``readable`` — операции, чьи прежние записи приложение разрешает читать из store для своего
-    (resident, request). По умолчанию ничего не читается."""
+    (resident, request). По умолчанию ничего не читается. Функция вызывается в момент чтения и
+    отражает действующие тогда права; frozenset — постоянное разрешение приложения, отзыв прав
+    профиля его не меняет."""
 
     extra = dict(extra_trusted_params or {})
 
@@ -157,7 +192,10 @@ def build_capability(
         kw["trusted_params"] = {**kw.get("trusted_params", {}), **extra}
         return ToolSpec(name, description, args, w(name, partial(handler, store)), **kw)
 
-    recorder = OutcomeRecorder(CAPABILITY_ID, partial(records_of_request, store, readable) if readable else None)
+    def read_store(subject):
+        return records_of_request(store, readable() if callable(readable) else readable, subject)
+
+    recorder = OutcomeRecorder(CAPABILITY_ID, read_store if readable else None)
 
     def observed(reader: Reader, built: ToolSpec) -> ToolSpec:
         return recorder.observe(built, _SUBJECT, reader)
@@ -170,11 +208,11 @@ def build_capability(
                 tools.get_unit_details, trusted_params=_TRUSTED_ORDER)),
             spec("list_open_work_orders", "List open work orders of the resident's own unit.",
                  tools.ListOpenWorkOrdersArguments, tools.list_open_work_orders, trusted_params=_TRUSTED_UNIT),
-            observed(_READ_WORK_ORDER, spec(
+            observed(_work_order_reader(store), spec(
                 "create_work_order", "Create a non-emergency work order within the standard budget.",
                 tools.CreateWorkOrderArguments, tools.create_work_order, has_side_effects=True,
                 trusted_params=_TRUSTED_ORDER)),
-            observed(_READ_WORK_ORDER, spec(
+            observed(_work_order_reader(store), spec(
                 "create_emergency_work_order", "Create an emergency work order (requires approval).",
                 tools.CreateEmergencyWorkOrderArguments, tools.create_emergency_work_order,
                 has_side_effects=True, requires_approval=True, trusted_params=_TRUSTED_ORDER)),
@@ -212,16 +250,38 @@ def build_profile(**over) -> AgentProfile:
     return AgentProfile(**base)
 
 
-def resolve(store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> ResolvedProfile:
-    profile = build_profile(**profile_over)
-    capability = build_capability(store, wrap, readable=profile.allowed_tools)
-    return CapabilityRegistry([capability]).resolve(profile)
+def resolve(
+    store: PropertyStore,
+    wrap: HandlerWrapper | None = None,
+    *,
+    readable: frozenset[str] | Callable[[], frozenset[str]] = frozenset(),
+    **profile_over,
+) -> ResolvedProfile:
+    """A resolved profile reads no earlier records unless the caller grants it."""
+
+    capability = build_capability(store, wrap, readable=readable)
+    return CapabilityRegistry([capability]).resolve(build_profile(**profile_over))
 
 
 def build_runtime(client, store: PropertyStore, wrap: HandlerWrapper | None = None, **profile_over) -> AgentRuntime:
-    """Тот же ``AgentRuntime``, что и у SupportOps."""
+    """Тот же ``AgentRuntime``, что и у SupportOps.
 
-    return AgentRuntime(client, resolve(store, wrap, **profile_over))
+    Право чтения прежних записей берётся из профиля ЭТОГО runtime в момент чтения и только пока
+    идёт его собственный run: отзыв прав (``reconfigure``) действует сразу, а копия профиля в
+    другом runtime ничего не читает."""
+
+    holder: list[weakref.ref] = []
+
+    def granted() -> frozenset[str]:
+        runtime = holder[0]() if holder else None
+        # the core's own answer to "is the calling thread inside this runtime's run?"
+        if runtime is None or runtime._trusted_state() is None:
+            return frozenset()
+        return _read_grant(runtime.profile)
+
+    runtime = AgentRuntime(client, resolve(store, wrap, readable=granted, **profile_over))
+    holder.append(weakref.ref(runtime))
+    return runtime
 
 
 def make_run_request(request: MaintenanceRequest, payload: PropertyPayload | None = None) -> RunRequest:
