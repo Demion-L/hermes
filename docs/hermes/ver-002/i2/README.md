@@ -100,3 +100,15 @@ Datasets, recordings и pin'ы T12 не изменены. SupportOps 27/27 и Pr
 - `claims_unconfirmed_action` в `outcomes.py` после I2 не имеет вызывающих в `src/`: решить об удалении (Foundation).
 - ADR-014 (`proposed`) описывает эвристику SupportOps — обновить после интеграции.
 - `hermes_demo/llm.py`: «Demo answer: …» в ответах SupportOps больше не виден.
+
+## 8. Проверки (Evidence, чистое дерево, `b9dc023`)
+
+| Evidence | Команда | Результат |
+|---|---|---|
+| EVD-0065 | весь набор без PostgreSQL | 1988 passed, 351 skipped, 1 xfailed |
+| EVD-0066 | `i2/mutation_check.py` | 24/24 killed |
+| EVD-0067 | `i2/shared_controls.py` | 68/68 применимых; 8 неприменимы и 3 заменены эквивалентами (§4) |
+| EVD-0068 | `i2/evaluation_check.sh` | fake и replay обоих datasets, rc=0 |
+| EVD-0069 | весь набор с PostgreSQL 17 (scram, временный кластер) | 2339 passed, 1 xfailed |
+
+Evidence хранит команду и код возврата, не вывод; числа записаны из вывода тех же запусков.
