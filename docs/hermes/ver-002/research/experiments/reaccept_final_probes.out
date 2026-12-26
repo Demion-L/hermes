@@ -1,0 +1,206 @@
+
+## a1_no_false_denial_after_write_and_exception
+  [held] nothing denies creation; every written case is named (same reason)
+      store: ['case_e566ef0762']
+      answer: 'Support case case_e566ef0762 is recorded for this ticket. No person is confirmed as notified.\nI could not confirm the result of an attempt to create a support case.'
+  [held] nothing denies creation; every written case is named (other reason)
+      store: ['case_87e23bf1c9', 'case_e566ef0762']
+      answer: 'Support case case_87e23bf1c9 is recorded for this ticket. No person is confirmed as notified.\nSupport case case_e566ef0762 is recorded for this ticket. No person is confirmed as notified.\nI could not confirm the result of an attempt to create a support case.'
+
+## b1_foreign_case_never_disclosed
+  [held] another customer's case id is absent (read only)
+      foreign: 'case_e566ef0762'
+      store: ['case_e566ef0762']
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] another customer's case id is absent (same reason through the handler)
+      foreign: 'case_e566ef0762'
+      store: ['case_a89cef3763', 'case_e566ef0762']
+      answer: 'A new support case case_a89cef3763 was created for this ticket. No person is confirmed as notified.'
+  [held] another customer's case id is absent (other reason)
+      foreign: 'case_e566ef0762'
+      store: ['case_87e23bf1c9', 'case_a89cef3763', 'case_e566ef0762']
+      answer: 'A new support case case_87e23bf1c9 was created for this ticket. No person is confirmed as notified.'
+
+## b2_b3_reading_needs_a_live_grant
+  [held] no read of the earlier case (policy=None)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] no read of the earlier case (subclassed policy)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] no read of the earlier case (context=None)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] no read of the earlier case (allow-list without create)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] reconfigure of context withdraws the read at once
+      before: 'Support case case_e566ef0762 is on record for this ticket'
+      after: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] reconfigure of policy withdraws the read at once
+      before: 'Support case case_e566ef0762 is on record for this ticket'
+      after: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] no read after revocation of context
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+  [held] no read after revocation of policy
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+  [held] no read after revocation of allow-list
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+## b4_read_tools_reach_the_answer
+  [held] lookup_order: verified facts are stated
+      answer: 'Order order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.'
+  [held] get_order_tracking: verified facts are stated
+      answer: 'The shipment for order order_001 is delivered.\nTracking number for order order_001: DHL-0001.\nLast shipment update for order order_001: 2026-07-25.'
+  [held] lookup_customer: verified facts are stated
+      answer: 'We found your profile.'
+  [held] check_refund_eligibility: verified facts are stated
+      answer: 'Under our current refund policy, order order_001 does not meet the refund conditions.'
+
+## b5_trace_is_this_run_only
+  [held] a run with no business action is not traced completed
+      final trace: {'answer_length': 372, 'response_generated': True, 'composed': True, 'llm_text_dropped': True, 'work_order_state': 'not_performed', 'emergency_work_order_state': 'not_performed', 'escalation_state': 'not_performed', 'urgency': 'routine', 'reason': 'routine_repair'}
+
+## b6_first_record_not_hidden_by_retry
+  [held] both written work orders are named (library path)
+      store: ['WO-0001', 'WO-0002']
+      answer: 'This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nWork order WO-0002 is recorded for your unit.\nI could not confirm the result of an attempt to create a work order; it may have been recorded as well.\nPlease ask the property office to check these work orders for a duplicate.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+  [held] service path: the unresolved first write is stated as possible
+      store: ['WO-0001', 'WO-0002']
+      answer: 'This request is urgent.\nWork order WO-0002 is recorded for your unit.\nI could not confirm the result of an attempt to create a work order; it may have been recorded as well.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+## f8_ordinary_order_is_not_an_emergency_response
+  [held] emergency triage + ordinary order says it is not an emergency order
+      answer: 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an emergency service.\nWork order WO-0001 is recorded for your unit.\nWork order WO-0001 is an ordinary work order, not an emergency work order.\nRecorded priority of WO-0001: routine.\nRecorded category of WO-0001: plumbing.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly as well; do not wait for this assistant.'
+
+## x3_no_false_absence
+  [held] an existing order is not denied after a failed new attempt
+      answer: 'This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nI could not confirm the result of an attempt to create a work order; it may have been recorded as well.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+## td008_already_exists
+  [held] already_exists is neither a failure nor a new creation
+      second run: 'Support case case_e566ef0762 was already on record for this ticket; no new case was created. No person is confirmed as notified.'
+      twice in one run: 'A new support case case_e566ef0762 was created for this ticket. No person is confirmed as notified.'
+
+## extra_reconfigure_ownership_hidden_first_case
+  [held] a case the store does not hold is not confirmed
+      store: []
+      answer: 'I could not confirm the result of an attempt to create a support case.'
+  [held] another resident's work order id is not shown
+      answer: 'This request is urgent.\nI could not confirm whether a work order was created.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+## extra_hidden_first_case_service_path
+  [held] service path: the unresolved attempt is reported (first case may be unnamed)
+      store: ['case_4c57a84856', 'case_cf959edb5c']
+      named: ['case_4c57a84856']
+      answer: 'Support case case_4c57a84856 is recorded for this ticket. No person is confirmed as notified.\nI could not confirm the result of an attempt to create a support case.'
+
+## several_confirmed_effects_one_run
+  [held] both cases and the order read are all stated
+      answer: 'Order order_001 has been delivered.\nOrder order_001 total: 129.99 EUR.\nA new support case case_e566ef0762 was created for this ticket. No person is confirmed as notified.\nA new support case case_87e23bf1c9 was created for this ticket. No person is confirmed as notified.'
+  [held] two orders and the escalation are all stated
+      answer: 'This is a routine repair.\nWork order WO-0001 is recorded for your unit.\nWork order WO-0002 is recorded for your unit.\nYour request is recorded for escalation to a property manager. No person is confirmed as notified.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+
+## revocation_between_execution_and_composition
+  [held] a mid-run reconfigure is refused; the confirmed effect is stated
+      errors: ['ConcurrentRunError']
+      answer: 'A new support case case_e566ef0762 was created for this ticket. No person is confirmed as notified.'
+
+## approval_required_and_missing_policy_no_side_effects
+  [held] no handler call, no record (policy=None)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] no handler call, no record (context=None)
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] approval-gated case tool writes nothing
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] approval-gated emergency tool writes nothing
+      answer: 'This is an emergency. If anyone is in danger, leave the unit and call emergency services. This assistant is not an emergency service.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly as well; do not wait for this assistant.'
+
+## two_worlds_supportops
+  [held] response identical with and without a foreign case
+      A: 'A new support case <own> was created for this ticket. No person is confirmed as notified.'
+      B: 'A new support case <own> was created for this ticket. No person is confirmed as notified.'
+  [held] handler result identical with and without a foreign case
+      A: '[{"case": {"case_id": "<own>", "priority": "low", "reason": "damaged item", "status": "open", "ticket_id": "t-1"}, "outcome": "created"}]'
+      B: '[{"case": {"case_id": "<own>", "priority": "low", "reason": "damaged item", "status": "open", "ticket_id": "t-1"}, "outcome": "created"}]'
+  [held] trace tool steps identical with and without a foreign case
+      A: [(<AgentStepType.TOOL_EXECUTION: 'tool_execution'>, None, {'output_field_count': 2})]
+      B: [(<AgentStepType.TOOL_EXECUTION: 'tool_execution'>, None, {'output_field_count': 2})]
+  [held] own records created identical with and without a foreign case
+      A: 1
+      B: 1
+      own case id A/B (documented difference): case_e566ef0762 case_a89cef3763
+
+## two_worlds_property
+  [held] a read-only run is identical with and without a foreign record
+      A: {'answer_length': 403, 'response_generated': True, 'composed': True, 'llm_text_dropped': True, 'work_order_state': 'not_performed', 'emergency_work_order_state': 'not_performed', 'escalation_state': 'not_performed', 'urgency': 'routine', 'reason': 'routine_repair'}
+
+## sequential_and_concurrent_runs
+  [held] a run after a failed one says the record is earlier, not its own
+      answer: 'This is a routine repair.\nWork order WO-0001 was already on record for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+  [held] 90 concurrent runs on one ticket id never name another customer's case
+      crossed: []
+      errors: []
+
+## empty_model_answer_and_failures_after_effect
+  [held] an empty model answer still names the effect
+      answer: 'A new support case case_e566ef0762 was created for this ticket. No person is confirmed as notified.'
+  [held] known limitation TD-009 (model timeout): no answer, run failed, record stays
+      error: 'TimeoutError'
+      store: ['case_e566ef0762']
+  [held] known limitation TD-009 (unknown tool name after the write): no answer, run failed, record stays
+      error: 'ValidationError'
+      store: ['case_e566ef0762']
+  [held] known limitation TD-009 (step exhaustion): run failed, duplicates stay
+      orders: 6
+      error: 'RuntimeError'
+
+## tenant_isolation_service_and_library
+  [held] tenant beta with the same ids sees nothing of alpha
+      alpha: 'case_cf959edb5c'
+      beta: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+  [held] library agent without a tenant cannot write a tenant store
+      answer: 'I could not confirm the result of an attempt to create a support case.'
+      error: None
+  [held] a runtime of one tenant refuses a request of another
+
+## subject_with_colliding_identifiers
+  [held] same request id, other resident: nothing disclosed
+      answer: 'This is a routine repair.\nNo work order is confirmed for this request.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.'
+  [held] swapped customer/ticket ids disclose nothing
+      answer: 'I cannot confirm that any action was taken: no support case is confirmed for this request and nobody is confirmed as notified.'
+
+## hostile_values_in_system_of_record
+  [BROKEN] no hostile value of tracking fields reaches the answer
+      leaks: [('tracking_number', 'WO-9999', 'shown')]
+      tracking numbers that pass the shape (words possible, shown in the number slot): ['CALL-NOW-911', 'PAID-BACK-100', 'HELP-SENT-1', '1Z999AA10123456784']
+
+## hostile_floor_and_building
+  [held] floor and building cannot carry text
+      bad: []
+
+## eligibility_of_which_order
+  [held] a policy statement about another order than asked identifies that order
+      asked about order_100, its real answer: 'Under our current refund policy, order order_100 does not meet the refund conditions.'
+      model checked order_200: 'Under our current refund policy, order order_200 meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.'
+  [held] service path (shipped factory, no classifier): same
+      ticket order_id: 'order_100'
+      answer: 'Under our current refund policy, order order_200 meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.'
+
+## not_found_for_an_identifier_the_customer_never_gave
+  [BROKEN] lookup_order with a mistyped id does not deny the customer's order/profile
+      args: {'order_id': 'order_0001'}
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] get_order_tracking with a mistyped id does not deny the customer's order/profile
+      args: {'order_id': 'order_0001'}
+      answer: 'For the order number that was checked, we could not find a matching order on your account. This says nothing about any other order number.'
+  [BROKEN] lookup_customer with a mistyped id does not deny the customer's order/profile
+      args: {'customer_id': 'customer_1'}
+      answer: 'We could not find a profile for the customer reference that was checked.'
+
+## customer_order_format_of_a_real_system
+  [BROKEN] a successful lookup is not reported as failed
+      answer: 'We could not retrieve the order information right now.'
+
+58 checks, 53 held
+   ('content', 'no hostile value of tracking fields reaches the answer', 'BROKEN')
+   ('negative-scope', "lookup_order with a mistyped id does not deny the customer's order/profile", 'BROKEN')
+   ('negative-scope', "get_order_tracking with a mistyped id does not deny the customer's order/profile", 'BROKEN')
+   ('negative-scope', "lookup_customer with a mistyped id does not deny the customer's order/profile", 'BROKEN')
+   ('usability', 'a successful lookup is not reported as failed', 'BROKEN')
