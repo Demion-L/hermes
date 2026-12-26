@@ -231,3 +231,23 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Consequences:** No finalization of HERMES-VER-001, ADR-014 stays `proposed`, no push. D103 had no own record here (D75: none is invented); D114 records the confirmation. IDEA-041 is in MONOLITH's own registry: `monolith idea` of this repository does not hold it.
 **Source:** owner brief "OPERATION VERITAS II — REMEDIATIO"
+
+### DEC-2026-0014 — VERITAS II compositional integrity remediation: owner decisions D117–D124
+
+**Date:** 2026-12-26
+**Story:** HERMES-VER-001
+**Status:** Active
+
+**Context:** The independent re-acceptance (`docs/hermes/ver-002/research/14-INDEPENDENT-RE-ACCEPTANCE.md`) ended with REJECTED: BL-1 and BL-2 closed, BL-3 found.
+**Decision:**
+- **D117** The second independent verdict REJECTED is accepted.
+- **D118** BL-3 is fixed within HERMES-VER-001.
+- **D119** Compositional Integrity is an invariant of the final customer response: individually justified statements must not compose into an unjustified conclusion.
+- **D120** Combinations of facts from different sources are checked, not only single templates.
+- **D121** Core, Tenancy and the Outcome Contract stay frozen.
+- **D122** HE-01, the limitation on non-standard identifiers and the corrupted store are accepted as explicitly described limitations within the confirmed trust model. This does not cancel the mandatory guarantees of the supported execution paths.
+- **D123** The failed EVD-0095 and the successful repeat EVD-0096 are both kept, with the cause of the first failure explained.
+- **D124** A targeted independent re-acceptance by the reviewer is mandatory after the fix.
+
+**Consequences:** No finalization of HERMES-VER-001, ADR-014 stays `proposed`, no push, no REC-001, no IDEA-006.
+**Source:** owner brief "OPERATION VERITAS II — COMPOSITIONAL INTEGRITY"
