@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0081",
+  "storyId": "HERMES-VER-001",
+  "command": "docs/hermes/ver-002/integration/suite_pg.sh",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T10:08:57.562Z",
+  "gitHead": "bee6c789cb802a388b0823b42ff7e9bb5ce7021a",
+  "dirty": false,
+  "note": null,
+  "durationMs": 265770
+}

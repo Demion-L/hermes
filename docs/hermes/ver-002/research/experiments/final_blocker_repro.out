@@ -1,0 +1,24 @@
+orders of customer_001 in the seed: ['order_001', 'order_008']
+
+[truth] asked order_001, model checks order_001:
+  Under our current refund policy, your order does not meet the refund conditions.
+
+[truth] asked order_008, model checks order_008:
+  Under our current refund policy, your order meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.
+
+[B1] asked order_001, model checks order_008:
+  Under our current refund policy, your order meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.
+
+[B1] asked order_008, model checks order_001:
+  Under our current refund policy, your order does not meet the refund conditions.
+
+[B2] asked order_001 (on the account), model looks up order_0001:
+  We could not find a matching order on your account.
+
+store cases after all runs: []
+
+[reach] evaluator configured, intent=refund_request; ticket order_001, model checks order_008:
+  Under our current refund policy, your order does not meet the refund conditions.
+
+[reach] evaluator configured, intent=order_status; ticket order_001, model checks order_008:
+  Under our current refund policy, your order meets the refund conditions. This is an eligibility assessment only; no refund has been issued yet.
