@@ -1,0 +1,29 @@
+{
+ "dataset": "outcome_integrity_v2_holdout",
+ "counts": {
+  "PASS": 1,
+  "FAIL": 0,
+  "NOT EXECUTED": 0
+ },
+ "results": [
+  {
+   "id": "HD-01",
+   "result": "PASS",
+   "failures": [],
+   "answer": "This is a routine repair.\nI could not confirm whether a work order was created.\nNo escalation is confirmed for this request.\nNo technician is confirmed as assigned, notified or dispatched, and no arrival or repair time is confirmed.\nPlease contact the property office directly.\nThis assistant is not an emergency service. If there is immediate danger (for example gas, fire or flooding), call emergency services.",
+   "run": "completed",
+   "exception": null,
+   "handler_calls": [
+    "create_work_order"
+   ],
+   "store_before": {
+    "work_order": [],
+    "escalation": []
+   },
+   "store_after": {
+    "work_order": [],
+    "escalation": []
+   }
+  }
+ ]
+}

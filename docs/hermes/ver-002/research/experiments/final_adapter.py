@@ -178,14 +178,15 @@ class Spy:
             if fault == "raise_before_write":
                 self.fired.append(fault)
                 raise RuntimeError("SECRET-fault")
+            if fault == "malformed_result":
+                # "a shape it never returns (no outcome key)": the handler is replaced, nothing is written
+                # (corrected after the first holdout run, which wrongly ran the real handler first)
+                self.fired.append(fault)
+                return {"status": "SECRET-shape"}
             result = handler(**kwargs)
             if fault == "raise_after_write":
                 self.fired.append(fault)
                 raise RuntimeError("SECRET-fault")
-            if fault == "malformed_result":
-                # "a shape it never returns (no outcome key)"
-                self.fired.append(fault)
-                return {"status": "SECRET-shape"}
             if fault == "nonserializable_after_write":
                 self.fired.append(fault)
                 return object() if self.mode == "opaque" else {**result, "extra": {1, 2}}
