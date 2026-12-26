@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0128",
+  "storyId": "HERMES-VER-001",
+  "command": "git diff --exit-code --stat 92878f0 HEAD -- src pyproject.toml uv.lock package.json package-lock.json monolith.config.json evaluation evals",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-26T18:05:22.317Z",
+  "gitHead": "6306e2e4fd470c5f17c7ad031603daffd79947dd",
+  "dirty": false,
+  "note": null,
+  "durationMs": 5
+}
